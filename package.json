@@ -1,0 +1,22 @@
+{
+  "name": "focal-clarity-guardian",
+  "version": "1.0.0",
+  "description": "Payment Confusion Detector - Eye tracking system for checkout optimization",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "dev": "npx http-server . -p 8080 -c-1"
+  },
+  "keywords": [
+    "eye-tracking",
+    "fintech",
+    "checkout",
+    "ux",
+    "webgazer"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}
+

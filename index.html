@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOCAL - The Clarity Guardian | Payment Checkout</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Privacy Consent Modal -->
+    <div id="consentModal" class="modal">
+        <div class="modal-content">
+            <h2>🔒 Privacy & Eye Tracking Consent</h2>
+            <div class="consent-info">
+                <p><strong>What we track:</strong></p>
+                <ul>
+                    <li>✅ Gaze coordinates (where you're looking on screen)</li>
+                    <li>✅ Eye movement patterns to detect confusion</li>
+                </ul>
+                <p><strong>What we DON'T do:</strong></p>
+                <ul>
+                    <li>❌ Store any images or video</li>
+                    <li>❌ Send data to any server</li>
+                    <li>❌ Record your face or personal information</li>
+                </ul>
+                <p class="highlight">All processing happens locally in your browser. You can disable this anytime.</p>
+            </div>
+            <div class="modal-actions">
+                <button id="consentAccept" class="btn btn-primary">Enable Eye Tracking</button>
+                <button id="consentDecline" class="btn btn-secondary">Continue Without Tracking</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tracking Status Indicator -->
+    <div id="trackingIndicator" class="tracking-indicator" title="Click to pause/resume tracking">
+        <div class="eye-icon">
+            <span id="eyeStatus">👁️</span>
+        </div>
+        <span id="trackingStatus" class="status-text">Inactive</span>
+    </div>
+
+    <!-- Main Checkout Container -->
+    <div class="checkout-container">
+        <header class="checkout-header">
+            <h1>Secure Checkout</h1>
+            <p class="subtitle">Review your order and complete payment</p>
+        </header>
+
+        <div class="checkout-content">
+            <!-- Left Column: Order Summary -->
+            <div class="order-summary">
+                <h2>Order Summary</h2>
+                <div class="summary-item">
+                    <span>Premium Subscription</span>
+                    <span>$29.99</span>
+                </div>
+                <div class="summary-item">
+                    <span>Processing Fee</span>
+                    <span id="processingFee">$2.50</span>
+                </div>
+                <div class="summary-item">
+                    <span>Tax</span>
+                    <span id="taxAmount">$2.70</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-total" data-zone="TOTAL_SUMMARY">
+                    <span>Total</span>
+                    <span id="totalAmount">$35.19</span>
+                </div>
+            </div>
+
+            <!-- Right Column: Payment Details -->
+            <div class="payment-details">
+                <!-- Fee Breakdown Section (Expandable) -->
+                <div class="section" data-zone="FEE_BREAKDOWN">
+                    <div class="section-header" id="feeBreakdownHeader">
+                        <h3>Fee Breakdown <span class="expand-icon">▼</span></h3>
+                    </div>
+                    <div class="section-content" id="feeBreakdownContent" style="display: none;">
+                        <div class="fee-item">
+                            <span>Base Subscription:</span>
+                            <span>$29.99</span>
+                        </div>
+                        <div class="fee-item">
+                            <span>Processing Fee (8.3%):</span>
+                            <span>$2.50</span>
+                        </div>
+                        <div class="fee-item">
+                            <span>State Tax (9%):</span>
+                            <span>$2.70</span>
+                        </div>
+                        <div class="fee-item highlight">
+                            <span>Total Amount:</span>
+                            <span>$35.19</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Promo Code Section (Confusion Trap) -->
+                <div class="section" data-zone="PROMO_SECTION">
+                    <div class="promo-section">
+                        <label for="promoCode">Promo Code (Optional)</label>
+                        <div class="promo-input-group">
+                            <input type="text" id="promoCode" placeholder="Enter code">
+                            <button id="applyPromo" class="btn btn-small">Apply</button>
+                        </div>
+                        <p class="promo-hint">Save up to 20% on your first purchase!</p>
+                    </div>
+                </div>
+
+                <!-- Terms & Conditions -->
+                <div class="section" data-zone="TERMS_TEXT">
+                    <div class="terms-container">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="termsCheckbox">
+                            <span>I agree to the <a href="#" id="termsLink">Terms and Conditions</a></span>
+                        </label>
+                        <div class="terms-text" id="termsText" style="display: none;">
+                            <p>By proceeding, you agree to our terms of service, privacy policy, and refund policy. 
+                            Your subscription will auto-renew unless cancelled. You can cancel anytime from your account settings.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confusion Tooltip (Dynamic) -->
+                <div id="confusionTooltip" class="confusion-tooltip" style="display: none;">
+                    <div class="tooltip-content">
+                        <span id="tooltipText"></span>
+                        <button id="dismissTooltip" class="tooltip-close">×</button>
+                    </div>
+                </div>
+
+                <!-- Help Chatbot (Sustained Confusion) -->
+                <div id="helpChatbot" class="help-chatbot" style="display: none;">
+                    <div class="chatbot-header">
+                        <span>💬 Need Help?</span>
+                        <button id="closeChatbot" class="chatbot-close">×</button>
+                    </div>
+                    <div class="chatbot-content">
+                        <p>Our team is here to help! Would you like to:</p>
+                        <button class="chatbot-option">📞 Speak with an agent</button>
+                        <button class="chatbot-option">📧 Email support</button>
+                        <button class="chatbot-option">❓ View FAQ</button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="submit-section" data-zone="CONFIRM_BUTTON">
+                    <button id="submitButton" class="btn btn-primary btn-large" disabled>
+                        Complete Payment - $35.19
+                    </button>
+                    <p class="secure-note">🔒 Your payment is secure and encrypted</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Dashboard Toggle -->
+    <button id="dashboardToggle" class="dashboard-toggle">📊 View Analytics</button>
+
+    <!-- Analytics Dashboard -->
+    <div id="analyticsDashboard" class="analytics-dashboard" style="display: none;">
+        <div class="dashboard-header">
+            <h2>FOCAL Analytics Dashboard</h2>
+            <button id="closeDashboard" class="dashboard-close">×</button>
+        </div>
+        <div class="dashboard-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Time to Completion</h3>
+                    <p class="metric-value" id="timeToCompletion">--</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Confusion Events</h3>
+                    <p class="metric-value" id="confusionEvents">0</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Interventions Shown</h3>
+                    <p class="metric-value" id="interventionsShown">0</p>
+                </div>
+                <div class="metric-card">
+                    <h3>Completion Status</h3>
+                    <p class="metric-value" id="completionStatus">In Progress</p>
+                </div>
+            </div>
+            <div class="heatmap-section">
+                <h3>Gaze Heatmap</h3>
+                <canvas id="heatmapCanvas"></canvas>
+                <div id="heatmapOverlay" class="heatmap-overlay"></div>
+            </div>
+            <div class="chart-section">
+                <canvas id="metricsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/zones.js"></script>
+    <script src="js/gaze-tracker.js"></script>
+    <script src="js/confusion-detector.js"></script>
+    <script src="js/adaptive-ui.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
+
