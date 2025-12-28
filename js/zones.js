@@ -121,16 +121,12 @@ class ZoneManager {
      * @returns {string|null} Zone name or null
      */
     getZoneAtPoint(x, y) {
-        for (const [zoneName, zone] of this.zones) {
-            if (
-                x >= zone.x &&
-                x <= zone.x + zone.width &&
-                y >= zone.y &&
-                y <= zone.y + zone.height
-            ) {
-                return zoneName;
-            }
+        //WebGazer gives viewport coordinates. Sections can move without a resize.
+        for (const [name, zone] of this.zones) {
+            const rect = zone.element.getBoundingClientRect();
+            if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) return name;
         }
+
         return null;
     }
 

@@ -1,338 +1,136 @@
-/**
- * ============================================================
- * Confusion Detection Engine
- * ------------------------------------------------------------
- * Purpose:
- * Analyze gaze behavior across semantic zones to infer
- * cognitive confusion during checkout.
- *
- * Design Philosophy:
- * - Rule-based (deterministic, explainable)
- * - No black-box ML for hackathon reliability
- * - Metrics inspired by human-computer interaction research
- *
- * Signals Used:
- * 1. Dwell time (hesitation)
- * 2. Revisit frequency (re-reading)
- * 3. Saccade magnitude (erratic scanning)
- * 4. Zone oscillation (comparison confusion)
- * 5. Sustained duration (unresolved confusion)
- * ============================================================
- */
-
 class ConfusionDetector {
     constructor() {
-        /**
-         * Per-zone metrics store
-         * Key   → zoneName
-         * Value → behavioral metrics object
-         */
         this.zoneMetrics = new Map();
-
-        /**
-         * Current confusion state
-         * NONE | MILD | MODERATE | SUSTAINED
-         */
-        this.confusionState = FOCAL_CONFIG.states.NONE;
-
-        /**
-         * Timestamp marking when confusion began
-         * Used to detect sustained confusion
-         */
-        this.confusionStartTime = null;
-
-        /**
-         * Track last known zone and gaze point
-         * Needed for oscillation and saccade analysis
-         */
-        this.lastZone = null;
-        this.lastGazePoint = null;
-
-        /**
-         * Historical log of confusion events
-         * Useful for analytics & judges’ dashboard
-         */
-        this.confusionEvents = [];
-
-        /**
-         * External callbacks (Adaptive UI layer hooks)
-         */
         this.onConfusionDetected = null;
         this.onConfusionResolved = null;
+        this.reset();
     }
 
-    /* =========================================================
-       MAIN ENTRY POINT — CALLED ON EVERY GAZE UPDATE
-       ========================================================= */
+    endVisit() {
+        if(this.lastZone) {
+            const metrics = this.zoneMetrics.get(this.lastZone);
+            metrics.currentVisitStart = null;
+        }
 
-    processGaze(gazePoint) {
-        if (!gazePoint) return;
+        this.lastZone = null;
+        this.previousZone = null;
+        this.lastGazePoint = null;
+        this.resolve();
+    }
 
-        /**
-         * Step 1: Map gaze → semantic zone
-         */
-        const zoneName = zoneManager.getZoneAtPoint(
-            gazePoint.x,
-            gazePoint.y
-        );
+    resolve() {
+        const previousState = this.confusionState;
+        if(previousState === FOCAL_CONFIG.states.NONE) return;
 
-        /**
-         * If gaze is outside all zones:
-         * - Update last gaze
-         * - Do NOT pollute zone metrics
-         */
-        if (!zoneName) {
-            this.lastGazePoint = gazePoint;
+        const zone = this.confusedZone;
+        this.confusionState = FOCAL_CONFIG.states.NONE;
+        this.confusionStartTime = null;
+        this.confusedZone = null;
+        this.onConfusionResolved?.({previousState, zone});
+    }
+
+    processGaze(point) {
+        if(!point || ![point.x, point.y, point.timestamp].every(Number.isFinite)) return;
+
+        const now = point.timestamp;
+        const last = this.lastGazePoint;
+        if(last && now < last.timestamp) return;
+        if(last && now-last.timestamp > FOCAL_CONFIG.gaze.maxGap) this.endVisit();
+
+        const zone = zoneManager.getZoneAtPoint(point.x, point.y);
+        if(!zone) {
+            this.endVisit();
             return;
         }
 
-        /**
-         * Step 2: Initialize zone metrics if first encounter
-         */
-        if (!this.zoneMetrics.has(zoneName)) {
-            this.zoneMetrics.set(zoneName, {
-                zoneName,
-
-                // Total accumulated time spent in this zone
+        if(!this.zoneMetrics.has(zone)) {
+            this.zoneMetrics.set(zone, {
+                zoneName: zone,
                 totalDwellTime: 0,
-
-                // Number of times user revisited this zone
                 revisitCount: 0,
-
-                // Timestamp markers
-                firstVisitTime: null,
+                firstVisitTime: now,
                 lastVisitTime: null,
-
-                // Visit session tracking
                 currentVisitStart: null,
                 lastVisitDuration: 0,
-
-                // Saccade history (movement intensity)
-                saccades: []
+                saccades: [],
+                saccadeCount: 0
             });
         }
 
-        const metrics = this.zoneMetrics.get(zoneName);
-        const now = gazePoint.timestamp;
+        const metrics = this.zoneMetrics.get(zone);
+        const thresholds = FOCAL_CONFIG.thresholds;
+        if(this.lastGazePoint) {
+            const distance = gazeTracker.calculateDistance(last, point);
+            if(distance >= thresholds.saccadeDistance) metrics.saccadeCount++;
+            metrics.saccades.push({distance, timestamp: now});
+            if(metrics.saccades.length > 20) metrics.saccades.shift();
+        }
 
-        /* =====================================================
-           VISIT & DWELL TIME LOGIC
-           ===================================================== */
+        let oscillating = false;
+        if(this.lastZone !== zone) {
+            if(this.lastZone) {
+                const prev = this.zoneMetrics.get(this.lastZone);
+                oscillating = zone === this.previousZone &&
+                    now-metrics.lastVisitTime <= thresholds.oscillationTime;
+                prev.currentVisitStart = null;
+                this.resolve();
+            }
 
-        /**
-         * If not currently inside this zone → new visit
-         */
-        if (metrics.currentVisitStart === null) {
+            if(metrics.lastVisitTime !== null && now-metrics.lastVisitTime > 500) {
+                metrics.revisitCount++;
+            }
             metrics.currentVisitStart = now;
-
-            if (metrics.firstVisitTime === null) {
-                metrics.firstVisitTime = now;
-            } else {
-                /**
-                 * If returning after a short gap,
-                 * count as a "revisit"
-                 */
-                const gap = now - (metrics.lastVisitTime || 0);
-                if (gap > 500) {
-                    metrics.revisitCount++;
-                }
-            }
-        }
-
-        /**
-         * Update dwell time continuously
-         */
-        const currentVisitDuration = now - metrics.currentVisitStart;
-        metrics.totalDwellTime =
-            (metrics.totalDwellTime - metrics.lastVisitDuration) +
-            currentVisitDuration;
-
-        /* =====================================================
-           SACCADE (EYE MOVEMENT) ANALYSIS
-           ===================================================== */
-
-        if (this.lastGazePoint) {
-            const distance = gazeTracker.calculateDistance(
-                this.lastGazePoint,
-                gazePoint
-            );
-
-            metrics.saccades.push({
-                distance,
-                timestamp: now
-            });
-
-            /**
-             * Limit saccade history size
-             * Prevents unbounded memory growth
-             */
-            if (metrics.saccades.length > 20) {
-                metrics.saccades.shift();
-            }
-        }
-
-        /* =====================================================
-           ZONE TRANSITION HANDLING
-           ===================================================== */
-
-        const previousZone = this.lastZone;
-
-        /**
-         * If user just left a zone, finalize that visit
-         */
-        if (previousZone && previousZone !== zoneName) {
-            const prevMetrics = this.zoneMetrics.get(previousZone);
-            if (prevMetrics && prevMetrics.currentVisitStart) {
-                prevMetrics.lastVisitDuration =
-                    now - prevMetrics.currentVisitStart;
-                prevMetrics.currentVisitStart = null;
-            }
-        }
-
-        /**
-         * Update last-known pointers
-         */
-        metrics.lastVisitTime = now;
-        this.lastZone = zoneName;
-        this.lastGazePoint = gazePoint;
-
-        /* =====================================================
-           CONFUSION INFERENCE
-           ===================================================== */
-
-        this.detectConfusion(zoneName, metrics);
-    }
-
-    /* =========================================================
-       CONFUSION DETECTION LOGIC
-       ========================================================= */
-
-    detectConfusion(zoneName, metrics) {
-        const T = FOCAL_CONFIG.thresholds;
-
-        let detectedState = FOCAL_CONFIG.states.NONE;
-        let reasons = [];
-
-        /**
-         * Rule 1: Excessive dwell time
-         * Indicates hesitation / comprehension difficulty
-         */
-        if (metrics.totalDwellTime > T.dwellTime) {
-            detectedState = FOCAL_CONFIG.states.MILD;
-            reasons.push(
-                `Long dwell time (${(metrics.totalDwellTime / 1000).toFixed(1)}s)`
-            );
-        }
-
-        /**
-         * Rule 2: Multiple revisits
-         * Indicates re-reading / uncertainty
-         */
-        if (metrics.revisitCount > T.revisitCount) {
-            detectedState =
-                detectedState === FOCAL_CONFIG.states.NONE
-                    ? FOCAL_CONFIG.states.MILD
-                    : FOCAL_CONFIG.states.MODERATE;
-
-            reasons.push(`Repeated revisits (${metrics.revisitCount})`);
-        }
-
-        /**
-         * Rule 3: Erratic scanning (large saccades)
-         * Indicates searching behavior
-         */
-        if (metrics.saccades.length >= 5) {
-            const recent = metrics.saccades.slice(-5);
-            const avgDistance =
-                recent.reduce((sum, s) => sum + s.distance, 0) / recent.length;
-
-            if (avgDistance > T.saccadeDistance) {
-                detectedState =
-                    detectedState === FOCAL_CONFIG.states.NONE
-                        ? FOCAL_CONFIG.states.MILD
-                        : FOCAL_CONFIG.states.MODERATE;
-
-                reasons.push('Erratic gaze movement');
-            }
-        }
-
-        /**
-         * Rule 4: Rapid oscillation between zones
-         * Indicates comparison confusion
-         */
-        if (this.lastZone && this.lastZone !== zoneName) {
-            const lastMetrics = this.zoneMetrics.get(this.lastZone);
-            if (lastMetrics?.lastVisitTime) {
-                const delta = Date.now() - lastMetrics.lastVisitTime;
-                if (delta < T.oscillationTime) {
-                    detectedState = FOCAL_CONFIG.states.MODERATE;
-                    reasons.push('Rapid zone switching');
-                }
-            }
-        }
-
-        /**
-         * Rule 5: Sustained confusion over time
-         */
-        if (detectedState !== FOCAL_CONFIG.states.NONE) {
-            if (!this.confusionStartTime) {
-                this.confusionStartTime = Date.now();
-            } else {
-                const duration =
-                    Date.now() - this.confusionStartTime;
-
-                if (duration > T.sustainedConfusionDuration) {
-                    detectedState = FOCAL_CONFIG.states.SUSTAINED;
-                    reasons.push(
-                        `Sustained confusion (${(duration / 1000).toFixed(1)}s)`
-                    );
-                }
-            }
+            this.previousZone = this.lastZone;
+            this.lastZone = zone;
         } else {
-            this.confusionStartTime = null;
+            metrics.totalDwellTime += now-metrics.lastVisitTime;
         }
 
-        /* =====================================================
-           STATE TRANSITION HANDLING
-           ===================================================== */
-
-        if (detectedState !== this.confusionState) {
-            const previousState = this.confusionState;
-            this.confusionState = detectedState;
-
-            if (detectedState !== FOCAL_CONFIG.states.NONE) {
-                /**
-                 * Confusion detected
-                 */
-                const event = {
-                    zone: zoneName,
-                    state: detectedState,
-                    reasons,
-                    timestamp: Date.now()
-                };
-
-                this.confusionEvents.push(event);
-
-                if (this.onConfusionDetected) {
-                    this.onConfusionDetected(event);
-                }
-            } else if (previousState !== FOCAL_CONFIG.states.NONE) {
-                /**
-                 * Confusion resolved
-                 */
-                if (this.onConfusionResolved) {
-                    this.onConfusionResolved({
-                        previousState,
-                        zone: zoneName
-                    });
-                }
-            }
-        }
+        metrics.lastVisitDuration = now-metrics.currentVisitStart;
+        metrics.lastVisitTime = now;
+        this.lastGazePoint = point;
+        this.detectConfusion(zone, metrics, oscillating);
     }
 
-    /* =========================================================
-       PUBLIC API
-       ========================================================= */
+    detectConfusion(zone, metrics, oscillating = false) {
+        const {thresholds, states} = FOCAL_CONFIG;
+        const now = metrics.lastVisitTime;
+        const duration = metrics.lastVisitDuration;
+        const reasons = [];
+
+        if(duration >= thresholds.dwellTime) reasons.push('Long dwell');
+        if(metrics.revisitCount >= thresholds.revisitCount) reasons.push('Repeated visits');
+        if(oscillating) reasons.push('Rapid zone switching');
+
+        const recent = metrics.saccades.slice(-5);
+        if(recent.length === 5 && now-recent[0].timestamp <= thresholds.oscillationTime) {
+            let total = 0;
+            for(const step of recent) total += step.distance;
+            if(total/recent.length >= thresholds.saccadeDistance) reasons.push('Erratic gaze movement');
+        }
+
+        //keep help in place for the rest of this visit
+        if(!reasons.length) return;
+        if(this.confusionStartTime === null) this.confusionStartTime = now;
+
+        let state = states.MILD;
+        if(oscillating || reasons.length > 1 || duration >= 2*thresholds.dwellTime) {
+            state = states.MODERATE;
+        }
+        if(duration >= thresholds.sustainedConfusionDuration) {
+            state = states.SUSTAINED;
+            reasons.push('Sustained confusion');
+        }
+
+        const levels = [states.NONE, states.MILD, states.MODERATE, states.SUSTAINED];
+        if(levels.indexOf(state) <= levels.indexOf(this.confusionState)) return;
+
+        this.confusedZone = zone;
+        this.confusionState = state;
+        const event = {zone, state, reasons, timestamp: now};
+        this.confusionEvents.push(event);
+        this.onConfusionDetected?.(event);
+    }
 
     getConfusionState() {
         return this.confusionState;
@@ -354,7 +152,9 @@ class ConfusionDetector {
         this.zoneMetrics.clear();
         this.confusionState = FOCAL_CONFIG.states.NONE;
         this.confusionStartTime = null;
+        this.confusedZone = null;
         this.lastZone = null;
+        this.previousZone = null;
         this.lastGazePoint = null;
         this.confusionEvents = [];
     }
@@ -368,8 +168,4 @@ class ConfusionDetector {
     }
 }
 
-/**
- * Global singleton
- * Used by Adaptive UI + Analytics
- */
 const confusionDetector = new ConfusionDetector();

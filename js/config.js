@@ -75,6 +75,9 @@ const FOCAL_CONFIG = {
          * for smoothing and saccade calculation
          */
         bufferSize: 100,
+        maxGap: 1500,
+        setupTimeout: 30000,
+        calibrationTimeout: 60000,
 
         /**
          * Exponential smoothing factor
