@@ -5,7 +5,9 @@
   "main": "index.html",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test --test-isolation=none tests/detector.test.js",
+    "test:browser": "node --test --test-isolation=none tests/browser.test.js"
   },
   "keywords": [
     "eye-tracking",
