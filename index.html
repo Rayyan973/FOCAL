@@ -8,7 +8,6 @@
     <script src="chart.js"></script>
 </head>
 <body>
-    <!-- Privacy Consent Modal -->
     <dialog id="consentModal" class="modal" aria-labelledby="consentTitle">
         <div class="modal-content">
             <h2 id="consentTitle">Optional eye tracking</h2>
@@ -43,16 +42,16 @@
         <span id="trackingStatus" class="status-text">Inactive</span>
     </button>
 
-    <!-- Main Checkout Container -->
     <div class="checkout-container">
         <header class="checkout-header">
             <h1>Demo Checkout</h1>
             <p class="subtitle">Review your order and simulate payment</p>
         </header>
 
+
         <p id="notice" role="status"></p>
         <div class="checkout-content">
-            <!-- Left Column: Order Summary -->
+            <!-- order summary -->
             <div class="order-summary">
                 <h2>Order Summary</h2>
                 <div class="summary-item">
@@ -75,9 +74,8 @@
                 </div>
             </div>
 
-            <!-- Right Column: Payment Details -->
+            <!-- payment details -->
             <div class="payment-details">
-                <!-- Fee Breakdown Section (Expandable) -->
                 <div class="section" data-zone="FEE_BREAKDOWN">
                     <button class="section-header" id="feeBreakdownHeader" aria-expanded="false" aria-controls="feeBreakdownContent">
                         Fee Breakdown <span class="expand-icon">▼</span>
@@ -103,7 +101,6 @@
                     </div>
                 </div>
 
-                <!-- Promo Code Section -->
                 <div class="section" data-zone="PROMO_SECTION">
                     <div class="promo-section">
                         <label for="promoCode">Promo Code (Optional)</label>
@@ -115,7 +112,6 @@
                     </div>
                 </div>
 
-                <!-- Terms & Conditions -->
                 <div class="section" data-zone="TERMS_TEXT">
                     <div class="terms-container">
                         <label class="checkbox-label">
@@ -138,7 +134,6 @@
                     </div>
                 </div>
 
-                <!-- Confusion Tooltip (Dynamic) -->
                 <div id="confusionTooltip" class="confusion-tooltip" style="display: none;">
                     <div class="tooltip-content">
                         <span id="tooltipText"></span>
@@ -146,7 +141,6 @@
                     </div>
                 </div>
 
-                <!-- Help Chatbot -->
                 <div id="helpChatbot" class="help-chatbot" style="display: none;">
                     <div class="chatbot-header">
                         <span>💬 Need Help?</span>
@@ -160,7 +154,6 @@
                     </div>
                 </div>
 
-                <!-- Summary Panel (Suggestive Help Box) -->
                 <div id="summaryPanel" class="summary-panel" style="display: none;">
                     <div class="summary-panel-header">
                         <span>💡 Helpful Summary</span>
@@ -169,7 +162,6 @@
                     <div class="summary-panel-content"></div>
                 </div>
 
-                <!-- Submit Button -->
                 <div class="submit-section" data-zone="CONFIRM_BUTTON">
                     <button id="submitButton" class="btn btn-primary btn-large" disabled>
                         Complete Payment - $35.19
@@ -180,10 +172,9 @@
         </div>
     </div>
 
-    <!-- Analytics Dashboard Toggle -->
     <button id="dashboardToggle" class="dashboard-toggle">📊 View Analytics</button>
 
-    <!-- Analytics Dashboard -->
+    <!-- analytics dashboard -->
     <div id="analyticsDashboard" class="analytics-dashboard" style="display: none;">
         <div class="dashboard-header">
             <h2>FOCAL Analytics Dashboard</h2>
@@ -227,7 +218,7 @@
         </div>
     </div>
 
-    <!-- Scripts -->
+    <!-- scripts -->
     <script src="js/config.js"></script>
     <script src="js/zones.js"></script>
     <script src="js/gaze-tracker.js"></script>

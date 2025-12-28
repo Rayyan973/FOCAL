@@ -1,4 +1,4 @@
-/* Global Styles */
+/*global*/
 * {
     margin: 0;
     padding: 0;
@@ -13,7 +13,7 @@ body {
     color: #333;
 }
 
-/* Modal Styles */
+/*modal*/
 .modal[open] {
     max-width: none;
     max-height: none;
@@ -69,7 +69,7 @@ body {
     margin-top: 20px;
 }
 
-/* Button Styles */
+/*button*/
 .btn {
     padding: 12px 24px;
     border: none;
@@ -116,7 +116,7 @@ body {
     cursor: not-allowed;
 }
 
-/* Tracking Indicator */
+/*tracking indicator*/
 .tracking-indicator {
     position: fixed;
     top: 20px;
@@ -156,7 +156,7 @@ body {
     font-weight: 600;
 }
 
-/* Checkout Container */
+/*checkout container*/
 .checkout-container {
     max-width: 1000px;
     margin: 0 auto;
@@ -190,7 +190,7 @@ body {
     padding: 30px;
 }
 
-/* Order Summary */
+/*order summary*/
 .order-summary {
     background: #f8f9fa;
     padding: 20px;
@@ -240,7 +240,7 @@ body {
     50% { transform: scale(1.02); }
 }
 
-/* Payment Details */
+/*payment details*/
 .payment-details {
     position: relative;
 }
@@ -265,9 +265,6 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-}
-
-.section-header {
     border: none;
     width: 100%;
     background: transparent;
@@ -304,7 +301,7 @@ body {
     font-weight: bold;
 }
 
-/* Promo Section */
+/*promo section*/
 .promo-section label {
     display: block;
     margin-bottom: 8px;
@@ -333,7 +330,7 @@ body {
     font-style: italic;
 }
 
-/* Terms Section */
+/*terms section*/
 .terms-container {
     position: relative;
 }
@@ -362,7 +359,7 @@ body {
     color: #555;
 }
 
-/* Confusion Tooltip */
+/*confusion tooltip*/
 .confusion-tooltip {
     position: fixed;
     background: #fff3cd;
@@ -407,7 +404,7 @@ body {
     justify-content: center;
 }
 
-/* Summary Panel (Suggestive Help Box) */
+/*summary panel (suggestive help box)*/
 .summary-panel {
     position: fixed;
     bottom: 80px;
@@ -465,7 +462,7 @@ body {
     color: #667eea;
 }
 
-/* Help Chatbot */
+/*help chatbot*/
 .help-chatbot {
     position: fixed;
     bottom: 20px;
@@ -539,7 +536,7 @@ body {
     border-color: #667eea;
 }
 
-/* Submit Section */
+/*submit section*/
 .submit-section {
     margin-top: 30px;
     padding-top: 20px;
@@ -553,7 +550,7 @@ body {
     color: #666;
 }
 
-/* Dashboard Toggle */
+/*dashboard toggle*/
 .dashboard-toggle {
     position: fixed;
     bottom: 20px;
@@ -576,7 +573,7 @@ body {
     transform: translateY(-2px);
 }
 
-/* Analytics Dashboard */
+/*analytics dashboard*/
 .analytics-dashboard {
     position: fixed;
     top: 0;
@@ -664,7 +661,8 @@ body {
 #heatmapCanvas {
     width: 100%;
     max-width: 800px;
-    height: 400px;
+    height: auto;
+    margin: 12px 0 20px;
     border: 2px solid #e0e0e0;
     border-radius: 8px;
 }
@@ -677,32 +675,7 @@ body {
     max-height: 300px;
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-    .checkout-content {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    
-    .tracking-indicator {
-        top: 10px;
-        right: 10px;
-        padding: 8px 12px;
-    }
-    
-    .help-chatbot {
-        width: calc(100% - 40px);
-        right: 20px;
-    }
-    
-    .summary-panel {
-        width: calc(100% - 40px);
-        left: 20px;
-    }
-}
-
-
-
-/* Security Panel Styles */
+/*security panel*/
 .security-panel {
     background: #f1f5f9;
     padding: 15px 20px;
@@ -725,7 +698,6 @@ body {
 .security-panel button {
     margin-top: 10px;
 }
-
 
 [hidden] {
     display: none;
@@ -792,11 +764,6 @@ body {
     outline: 2px solid #ffc107;
 }
 
-#heatmapCanvas {
-    margin: 12px 0 20px;
-    height: auto;
-}
-
 table {
     text-align: left;
     width: 100%;
@@ -806,7 +773,29 @@ td, th, #timeline li {
     padding: 6px;
 }
 
+/*narrow screens*/
 @media (max-width: 768px) {
+    .checkout-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tracking-indicator {
+        top: 10px;
+        right: 10px;
+        padding: 8px 12px;
+    }
+
+    .help-chatbot {
+        width: calc(100% - 40px);
+        right: 20px;
+    }
+
+    .summary-panel {
+        bottom: 20px;
+        width: calc(100% - 40px);
+        left: 20px;
+    }
+
     .checkout-header {
         padding-top: 60px;
     }
@@ -826,10 +815,6 @@ td, th, #timeline li {
 
     .section {
         padding: 14px;
-    }
-
-    .summary-panel {
-        bottom: 20px;
     }
 
     .modal-actions {

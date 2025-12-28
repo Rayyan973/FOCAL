@@ -1,8 +1,3 @@
-/**
- * Analytics and Validation Dashboard
- * Tracks metrics and visualizes gaze data
- */
-
 class Analytics {
     constructor() {
         this.sessionStartTime = Date.now();
@@ -18,65 +13,51 @@ class Analytics {
         };
     }
 
-    /**
-     * Initialize analytics
-     */
     initialize() {
         this.setupEventListeners();
         this.initializeChart();
         this.startMetricsCollection();
     }
 
-    /**
-     * Setup dashboard event listeners
-     */
     setupEventListeners() {
         const toggle = document.getElementById('dashboardToggle');
         const close = document.getElementById('closeDashboard');
         const dashboard = document.getElementById('analyticsDashboard');
 
-        if (toggle && dashboard) {
+        if(toggle && dashboard) {
             toggle.addEventListener('click', () => {
                 dashboard.style.display =
                     dashboard.style.display === 'none' ? 'block' : 'none';
 
-                if (dashboard.style.display === 'block') {
+                if(dashboard.style.display === 'block') {
                     if(app.trackingActive) app.pauseTracking();
                     this.updateDashboard();
                 }
             });
         }
 
-        if (close && dashboard) {
+        if(close && dashboard) {
             close.addEventListener('click', () => {
                 dashboard.style.display = 'none';
             });
         }
     }
 
-    /**
-     * Record gaze point for heatmap
-     */
     recordGazePoint(gazePoint) {
-        if (!gazePoint || !Number.isFinite(gazePoint.x) || !Number.isFinite(gazePoint.y)) return;
+        if(!gazePoint || !Number.isFinite(gazePoint.x) || !Number.isFinite(gazePoint.y)) return;
 
+        //save fractions so a resize doesn’t move earlier samples
         this.gazeHeatmap.push({
             x: gazePoint.x / window.innerWidth,
             y: gazePoint.y / window.innerHeight,
             timestamp: gazePoint.timestamp || Date.now()
         });
 
-        if (this.gazeHeatmap.length > 1000) {
-            this.gazeHeatmap.shift();
-        }
+        if(this.gazeHeatmap.length > 1000) this.gazeHeatmap.shift();
     }
 
-    /**
-     * Record confusion event
-     */
     recordConfusionEvent(event) {
-        const timeElapsed =
-            (Date.now() - this.sessionStartTime) / 1000;
+        const timeElapsed = (Date.now()-this.sessionStartTime)/1000;
 
         this.chartData.labels.push(`${timeElapsed.toFixed(0)}s`);
         this.chartData.confusion.push(this.chartData.labels.length);
@@ -84,32 +65,21 @@ class Analytics {
         item.textContent = timeElapsed.toFixed(1) + 's · ' + event.zone + ' · ' + event.state + ' · ' + event.reasons.join(', ');
         document.getElementById('timeline').appendChild(item);
 
-        const interventions =
-            typeof adaptiveUI !== 'undefined'
-                ? adaptiveUI.getInterventionCount()
-                : 0;
-
-        this.chartData.interventions.push(interventions);
-
+        const count = typeof adaptiveUI === 'undefined' ? 0 : adaptiveUI.getInterventionCount();
+        this.chartData.interventions.push(count);
         this.updateChart();
     }
 
-    /**
-     * Record completion
-     */
     recordCompletion() {
         this.completionTime = Date.now();
         this.updateDashboard();
     }
 
-    /**
-     * Initialize metrics chart
-     */
     initializeChart() {
         const canvas = document.getElementById('metricsChart');
-        if (!canvas) return;
+        if(!canvas) return;
 
-        if (typeof Chart === 'undefined') {
+        if(typeof Chart === 'undefined') {
             console.warn('Chart.js not loaded. Metrics chart disabled.');
             return;
         }
@@ -148,11 +118,8 @@ class Analytics {
         });
     }
 
-    /**
-     * Update chart with new data
-     */
     updateChart() {
-        if (!this.metricsChart) return;
+        if(!this.metricsChart) return;
 
         this.metricsChart.data.labels = this.chartData.labels;
         this.metricsChart.data.datasets[0].data = this.chartData.confusion;
@@ -160,38 +127,31 @@ class Analytics {
         this.metricsChart.update();
     }
 
-    /**
-     * Generate heatmap visualization
-     */
     generateHeatmap() {
         const canvas = document.getElementById('heatmapCanvas');
-        if (!canvas) return;
+        if(!canvas) return;
 
         const ctx = canvas.getContext('2d');
         const width = canvas.width;
         const height = canvas.height;
 
         ctx.clearRect(0, 0, width, height);
-        if (!this.gazeHeatmap.length) return;
+        if(!this.gazeHeatmap.length) return;
 
         const gridSize = 20;
         const grid = {};
 
-        this.gazeHeatmap.forEach(point => {
-            const gridX = Math.floor(
-                point.x * (width / gridSize)
-            );
-            const gridY = Math.floor(
-                point.y * (height / gridSize)
-            );
+        for(const point of this.gazeHeatmap) {
+            const gridX = Math.floor(point.x * (width/gridSize));
+            const gridY = Math.floor(point.y * (height/gridSize));
             const key = `${gridX},${gridY}`;
             grid[key] = (grid[key] || 0) + 1;
-        });
+        }
 
         const maxCount = Math.max(...Object.values(grid));
-        if (!maxCount) return;
+        if(!maxCount) return;
 
-        Object.entries(grid).forEach(([key, count]) => {
+        for(const [key, count] of Object.entries(grid)) {
             const [gx, gy] = key.split(',').map(Number);
             const intensity = count / maxCount;
 
@@ -203,66 +163,45 @@ class Analytics {
 
             ctx.fillStyle = `hsl(${hue}, 100%, ${lightness}%)`;
             ctx.fillRect(x, y, gridSize, gridSize);
-        });
+        }
     }
 
-    /**
-     * Start collecting metrics
-     */
     startMetricsCollection() {
-        if (this.metricsInterval) {
-            clearInterval(this.metricsInterval);
-        }
+        if(this.metricsInterval) clearInterval(this.metricsInterval);
 
         this.metricsInterval = setInterval(() => {
             if(document.getElementById('analyticsDashboard').style.display === 'block') this.updateDashboard();
         }, 1000);
     }
 
-    /**
-     * Update metrics display
-     */
     updateMetrics() {
-        const now = Date.now();
-        const elapsed = (now - this.sessionStartTime) / 1000;
-
-        const timeEl = document.getElementById('timeToCompletion');
-        if (timeEl) {
-            if (this.completionTime) {
-                const total =
-                    (this.completionTime - this.sessionStartTime) / 1000;
-                timeEl.textContent = `${total.toFixed(1)}s`;
-            } else {
-                timeEl.textContent = `${elapsed.toFixed(1)}s`;
-            }
-        }
+        const end = this.completionTime || Date.now();
+        const elapsed = (end-this.sessionStartTime)/1000;
+        const time = document.getElementById('timeToCompletion');
+        if(time) time.textContent = elapsed.toFixed(1) + 's';
 
         const confusionEl = document.getElementById('confusionEvents');
-        if (confusionEl && typeof confusionDetector !== 'undefined') {
-            confusionEl.textContent =
-                confusionDetector.getConfusionEvents().length;
+        if(confusionEl && typeof confusionDetector !== 'undefined') {
+            confusionEl.textContent = confusionDetector.getConfusionEvents().length;
         }
 
         const interventionEl = document.getElementById('interventionsShown');
-        if (interventionEl && typeof adaptiveUI !== 'undefined') {
-            interventionEl.textContent =
-                adaptiveUI.getInterventionCount();
+        if(interventionEl && typeof adaptiveUI !== 'undefined') {
+            interventionEl.textContent = adaptiveUI.getInterventionCount();
         }
 
         const statusEl = document.getElementById('completionStatus');
-        if (statusEl) {
-            statusEl.textContent =
-                this.completionTime ? 'Completed' : 'In Progress';
+        if(statusEl) {
+            statusEl.textContent = this.completionTime ? 'Completed' : 'In Progress';
         }
     }
 
-    /**
-     * Update entire dashboard
-     */
     updateDashboard() {
         this.updateMetrics();
+
         const table = document.getElementById('zoneMetrics');
         table.replaceChildren();
+
         for(const [name] of zoneManager.getAllZones()) {
             const metrics = confusionDetector.getZoneMetrics(name);
             const row = table.insertRow();
@@ -276,9 +215,6 @@ class Analytics {
         this.updateChart();
     }
 
-    /**
-     * Reset analytics
-     */
     reset() {
         document.getElementById('timeline').replaceChildren();
         this.sessionStartTime = Date.now();
@@ -291,7 +227,7 @@ class Analytics {
             interventions: []
         };
 
-        if (this.metricsChart) {
+        if(this.metricsChart) {
             this.metricsChart.destroy();
             this.metricsChart = null;
             this.initializeChart();
@@ -299,5 +235,4 @@ class Analytics {
     }
 }
 
-// Global analytics instance
 const analytics = new Analytics();

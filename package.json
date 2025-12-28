@@ -1,28 +1,28 @@
 {
-  "name": "focal-clarity-guardian",
-  "version": "1.0.0",
-  "description": "Payment Confusion Detector - Eye tracking system for checkout optimization",
-  "main": "index.html",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "test": "node --test --test-isolation=none tests/detector.test.js",
-    "test:browser": "node --test --test-isolation=none tests/browser.test.js"
-  },
-  "keywords": [
-    "eye-tracking",
-    "fintech",
-    "checkout",
-    "ux",
-    "webgazer"
-  ],
-  "author": "",
-  "license": "MIT",
-  "dependencies": {
-    "chart.js": "4.4.0",
-    "webgazer": "3.5.3"
-  },
-  "devDependencies": {
-    "playwright": "1.66.1"
-  }
+    "name": "focal-clarity-guardian",
+    "version": "1.0.0",
+    "description": "Payment Confusion Detector - Eye tracking system for checkout optimization",
+    "main": "index.html",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js",
+        "test": "node --test --test-isolation=none tests/detector.test.js",
+        "test:browser": "node --test --test-isolation=none tests/browser.test.js"
+    },
+    "keywords": [
+        "eye-tracking",
+        "fintech",
+        "checkout",
+        "ux",
+        "webgazer"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "chart.js": "4.4.0",
+        "webgazer": "3.5.3"
+    },
+    "devDependencies": {
+        "playwright": "1.66.1"
+    }
 }

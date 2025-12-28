@@ -1,3 +1,7 @@
+function get(id) {
+    return document.getElementById(id);
+}
+
 class FOCALApp {
     constructor() {
         this.consentGiven = false;
@@ -16,16 +20,26 @@ class FOCALApp {
     }
 
     setupEventListeners() {
-        const get = id => document.getElementById(id);
         get('consentAccept').onclick = () => this.handleConsent(true);
         get('consentDecline').onclick = () => this.handleConsent(false);
         get('consentModal').oncancel = () => this.handleConsent(false);
         get('trackingIndicator').onclick = () => this.toggleTracking();
-        get('cancelSetup').onclick = get('cancelCalibration').onclick = () => this.stopTracking();
-        get('loadingMessage').oncancel = get('focalCalibrationOverlay').oncancel = () => this.stopTracking();
+
+        const cancel = () => this.stopTracking();
+        get('cancelSetup').onclick = cancel;
+        get('cancelCalibration').onclick = cancel;
+        get('loadingMessage').oncancel = cancel;
+        get('focalCalibrationOverlay').oncancel = cancel;
+
         get('liveHeatmap').onclick = () => this.toggleTracking();
         setupSecurityPanel(this);
 
+        this.setupHelp();
+        this.setupCheckout();
+        this.setupGaze();
+    }
+
+    setupHelp() {
         get('dismissTooltip').onclick = () => adaptiveUI.hideTooltip();
         get('closeChatbot').onclick = () => get('helpChatbot').style.display = 'none';
         get('closeSummaryPanel').onclick = () => adaptiveUI.hideSummariser();
@@ -39,7 +53,9 @@ class FOCALApp {
             get('chatReply').textContent = adaptiveUI.getSummary('TOTAL_SUMMARY');
             adaptiveUI.expandSection('FEE_BREAKDOWN');
         };
+    }
 
+    setupCheckout() {
         get('termsCheckbox').onchange = e => get('submitButton').disabled = this.completed || !e.target.checked;
         get('termsLink').onclick = e => {
             e.preventDefault();
@@ -60,7 +76,9 @@ class FOCALApp {
             get('promoCode').disabled = get('applyPromo').disabled = true;
             hint.textContent = 'SAVE20 applied. You saved $7.04.';
         };
+    }
 
+    setupGaze() {
         confusionDetector.setOnConfusionDetected(event => {
             adaptiveUI.handleConfusion(event);
             analytics.recordConfusionEvent(event);
@@ -87,11 +105,11 @@ class FOCALApp {
     }
 
     showConsentModal() {
-        document.getElementById('consentModal').showModal();
+        get('consentModal').showModal();
     }
 
     hideConsentModal() {
-        document.getElementById('consentModal').close();
+        get('consentModal').close();
     }
 
     async handleConsent(accepted) {
@@ -101,6 +119,7 @@ class FOCALApp {
 
         this.consentGiven = true;
         this.settingUp = true;
+        //ignore a late camera response if the user cancelled or retried
         const session = this.session;
         this.showLoadingMessage('Requesting camera access…');
         this.setupTimer = setTimeout(() => this.stopTracking('Camera setup timed out.'), FOCAL_CONFIG.gaze.setupTimeout);
@@ -154,7 +173,7 @@ class FOCALApp {
         adaptiveUI.hideSupport();
         gazeTracker.cleanup();
         this.updateTrackingIndicator(false);
-        document.getElementById('notice').textContent = message ?
+        get('notice').textContent = message ?
             message + ' Continue without tracking or click Inactive to retry.' : '';
     }
 
@@ -178,41 +197,45 @@ class FOCALApp {
     }
 
     updateTrackingIndicator(active) {
-        const indicator = document.getElementById('trackingIndicator');
+        const indicator = get('trackingIndicator');
         indicator.classList.toggle('active', active);
         indicator.classList.toggle('inactive', !active);
         indicator.disabled = this.completed;
-        const live = document.getElementById('liveHeatmap');
+
+        const live = get('liveHeatmap');
         live.hidden = !this.consentGiven;
         live.textContent = active ? 'Pause live heatmap' : 'Resume live heatmap';
-        document.getElementById('trackingStatus').textContent = active ? 'Active' : this.consentGiven ? 'Paused' : 'Inactive';
-        document.getElementById('eyeStatus').textContent = active ? '👁️' : '👁️‍🗨️';
-        document.getElementById('disableTracking').disabled = !this.consentGiven;
-        const recalibrate = document.getElementById('recalibrate');
+
+        const status = this.consentGiven ? 'Paused' : 'Inactive';
+        get('trackingStatus').textContent = active ? 'Active' : status;
+        get('eyeStatus').textContent = active ? '👁️' : '👁️‍🗨️';
+
+        get('disableTracking').disabled = !this.consentGiven;
+        const recalibrate = get('recalibrate');
         recalibrate.disabled = this.completed;
         recalibrate.textContent = this.consentGiven ? 'Recalibrate' : 'Enable tracking';
     }
 
     showLoadingMessage(message) {
-        const dialog = document.getElementById('loadingMessage');
+        const dialog = get('loadingMessage');
         dialog.querySelector('p').textContent = message;
         dialog.showModal();
     }
 
     hideLoadingMessage() {
         clearTimeout(this.setupTimer);
-        document.getElementById('loadingMessage').close();
+        get('loadingMessage').close();
     }
 
     handlePaymentComplete() {
-        if(this.completed || !document.getElementById('termsCheckbox').checked) return;
+        if(this.completed || !get('termsCheckbox').checked) return;
         this.completed = true;
         this.stopTracking();
         analytics.recordCompletion();
         for(const id of ['termsCheckbox', 'applyPromo', 'promoCode', 'submitButton']) {
-            document.getElementById(id).disabled = true;
+            get(id).disabled = true;
         }
-        document.getElementById('submitButton').textContent = 'Demo payment complete';
+        get('submitButton').textContent = 'Demo payment complete';
         document.querySelector('.secure-note').textContent = 'Completed. No money was charged.';
     }
 
