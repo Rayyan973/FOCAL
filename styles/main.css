@@ -409,6 +409,64 @@ body {
     justify-content: center;
 }
 
+/* Summary Panel (Suggestive Help Box) */
+.summary-panel {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    width: 350px;
+    z-index: 1000;
+    animation: slideUp 0.3s ease;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.summary-panel-header {
+    background: #667eea;
+    color: white;
+    padding: 15px;
+    border-radius: 12px 12px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.summary-panel-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.summary-panel-close:hover {
+    transform: scale(1.2);
+}
+
+.summary-panel-content {
+    padding: 20px;
+    color: #333;
+    line-height: 1.6;
+}
+
+.summary-panel-content p {
+    margin-bottom: 10px;
+}
+
+.summary-panel-content strong {
+    color: #667eea;
+}
+
 /* Help Chatbot */
 .help-chatbot {
     position: fixed;
@@ -643,6 +701,11 @@ body {
     .help-chatbot {
         width: calc(100% - 40px);
         right: 20px;
+    }
+    
+    .summary-panel {
+        width: calc(100% - 40px);
+        left: 20px;
     }
 }
 

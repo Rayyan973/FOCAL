@@ -200,10 +200,22 @@ class AdaptiveUI {
         const summaryPanel = document.getElementById('summaryPanel');
         if (!summaryPanel) return;
 
-        summaryPanel.innerText =
-            `Based on where you're looking:\n\n${this.getSummary(zone)}`;
+        const content = summaryPanel.querySelector('.summary-panel-content');
+        if (content) {
+            content.innerHTML = `<p><strong>Based on where you're looking:</strong></p><p>${this.getSummary(zone)}</p>`;
+        }
 
         summaryPanel.style.display = 'block';
+    }
+
+    /**
+     * Hide summarizer panel
+     */
+    hideSummariser() {
+        const summaryPanel = document.getElementById('summaryPanel');
+        if (summaryPanel) {
+            summaryPanel.style.display = 'none';
+        }
     }
 
     /**

@@ -82,7 +82,18 @@ class FOCALApp {
         const closeChatbot = document.getElementById('closeChatbot');
         if (closeChatbot) {
             closeChatbot.addEventListener('click', () => {
-                adaptiveUI.hideHelpChatbot();
+                const chatbot = document.getElementById('helpChatbot');
+                if (chatbot) chatbot.style.display = 'none';
+            });
+        }
+
+        /* ===============================
+           SUMMARY PANEL CLOSE BUTTON
+           =============================== */
+        const closeSummaryPanel = document.getElementById('closeSummaryPanel');
+        if (closeSummaryPanel) {
+            closeSummaryPanel.addEventListener('click', () => {
+                adaptiveUI.hideSummariser();
             });
         }
 
@@ -257,11 +268,9 @@ class FOCALApp {
             return;
         }
 
-        this.showLoadingMessage('Calibrating eye tracking…');
+        // Removed loading message to avoid blocking calibration dots
 
         await gazeTracker.startCalibration((success, errorMessage) => {
-            this.hideLoadingMessage();
-
             if (success) {
                 this.startTracking();
                 alert('Calibration complete! Eye tracking is now active.');
@@ -324,6 +333,43 @@ class FOCALApp {
         indicator.classList.toggle('inactive', !active);
         status.textContent = active ? 'Active' : 'Inactive';
         eyeStatus.textContent = active ? '👁️' : '👁️‍🗨️';
+    }
+
+    /**
+     * Show loading message
+     */
+    showLoadingMessage(message) {
+        // Create or update loading message element
+        let loadingEl = document.getElementById('loadingMessage');
+        if (!loadingEl) {
+            loadingEl = document.createElement('div');
+            loadingEl.id = 'loadingMessage';
+            loadingEl.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0, 0, 0, 0.9);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 8px;
+                z-index: 10001;
+                font-size: 16px;
+            `;
+            document.body.appendChild(loadingEl);
+        }
+        loadingEl.textContent = message;
+        loadingEl.style.display = 'block';
+    }
+
+    /**
+     * Hide loading message
+     */
+    hideLoadingMessage() {
+        const loadingEl = document.getElementById('loadingMessage');
+        if (loadingEl) {
+            loadingEl.style.display = 'none';
+        }
     }
 
     /**

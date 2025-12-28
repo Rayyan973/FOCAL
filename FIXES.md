@@ -70,3 +70,4 @@ If calibration still fails:
 3. Ensure you're clicking on all 9 calibration dots
 4. Check browser console for specific error messages
 
+

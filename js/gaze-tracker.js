@@ -22,6 +22,9 @@ class GazeTracker {
         // Whether calibration has been successfully completed
         this.isCalibrated = false;
 
+        // Whether calibration is currently in progress
+        this.isCalibrating = false;
+
         // Latest gaze point (screen coordinates)
         this.currentGaze = null;
 
@@ -93,13 +96,18 @@ class GazeTracker {
                 .setGazeListener((data, elapsedTime) => {
                     if (!data || data.x === null || data.y === null) return;
                     this.processGazeData(data, elapsedTime);
-                })
-                .begin();
+                });
+
+            // begin() returns a promise
+            await webgazer.begin();
 
             webgazer.showPredictionPoints(false);
 
             // Hide internal UI
             this.hideWebGazerUI();
+
+            // Give WebGazer a moment to stabilize
+            await new Promise(resolve => setTimeout(resolve, 500));
 
             console.log('WebGazer initialized successfully');
             return true;
@@ -130,10 +138,26 @@ class GazeTracker {
        ========================================================= */
 
     processGazeData(data, elapsedTime) {
-        if (!this.isTracking) return;
+        // During calibration, we need to process raw data
+        // Otherwise, only process when tracking is active
+        if (!this.isTracking && !this.isCalibrating) return;
 
         /* ---------- OPTIONAL CONFIDENCE GATING ---------- */
         if (data.confidence !== undefined && data.confidence < 0.5) return;
+
+        // Store raw gaze data (needed for calibration)
+        const rawGazePoint = {
+            x: data.x,
+            y: data.y,
+            timestamp: Date.now(),
+            elapsedTime
+        };
+
+        // During calibration, use raw data directly
+        if (this.isCalibrating) {
+            this.currentGaze = rawGazePoint;
+            return;
+        }
 
         /* ---------- STEP 1: MAP RAW → SCREEN ---------- */
         const mapped = this.mapRawGazeToScreen(data.x, data.y);
@@ -228,7 +252,12 @@ class GazeTracker {
        ========================================================= */
 
     async startCustomCalibration() {
-        return new Promise(resolve => {
+        return new Promise((resolve, reject) => {
+            // Clear previous calibration data
+            this.customCalibrationData = [];
+            this.isCalibrating = true; // Mark calibration in progress
+            this.isTracking = true; // Enable tracking during calibration
+            
             const overlay = document.createElement('div');
             overlay.id = 'focalCalibrationOverlay';
             overlay.style.cssText = `
@@ -243,8 +272,24 @@ class GazeTracker {
                 background:#ffc107; position:absolute;
                 transform:translate(-50%,-50%);
                 cursor:pointer;
+                box-shadow: 0 0 20px rgba(255,193,7,0.8);
+                transition: all 0.3s ease;
             `;
             overlay.appendChild(dot);
+
+            const instruction = document.createElement('div');
+            instruction.style.cssText = `
+                position:fixed;
+                top: 20%;
+                left: 50%;
+                transform: translateX(-50%);
+                color: white;
+                font-size: 18px;
+                text-align: center;
+                z-index: 10001;
+            `;
+            instruction.textContent = 'Look at each dot and click when you\'re focused on it';
+            overlay.appendChild(instruction);
 
             const points = [
                 [0.1,0.1],[0.5,0.1],[0.9,0.1],
@@ -253,34 +298,118 @@ class GazeTracker {
             ];
 
             let i = 0;
+            let gazeSamples = [];
+            const sampleInterval = 100; // Collect samples every 100ms
+            let sampleTimer = null;
+
+            const startSampling = () => {
+                gazeSamples = [];
+                sampleTimer = setInterval(() => {
+                    if (this.currentGaze) {
+                        gazeSamples.push({ x: this.currentGaze.x, y: this.currentGaze.y });
+                    }
+                }, sampleInterval);
+            };
+
+            const stopSampling = () => {
+                if (sampleTimer) {
+                    clearInterval(sampleTimer);
+                    sampleTimer = null;
+                }
+            };
+
+            const calculateAverage = (samples) => {
+                if (samples.length === 0) return null;
+                const sumX = samples.reduce((sum, s) => sum + s.x, 0);
+                const sumY = samples.reduce((sum, s) => sum + s.y, 0);
+                return {
+                    x: sumX / samples.length,
+                    y: sumY / samples.length
+                };
+            };
 
             const move = () => {
                 if (i >= points.length) {
+                    stopSampling();
                     overlay.remove();
+                    this.isCalibrating = false;
                     this.computeCalibrationModel();
                     this.isCalibrated = true;
+                    this.isTracking = false; // Reset tracking state, will be enabled by startTracking()
                     resolve(true);
                     return;
                 }
-                dot.style.left = points[i][0] * window.innerWidth + 'px';
-                dot.style.top  = points[i][1] * window.innerHeight + 'px';
+                
+                const screenX = points[i][0] * window.innerWidth;
+                const screenY = points[i][1] * window.innerHeight;
+                
+                dot.style.left = screenX + 'px';
+                dot.style.top = screenY + 'px';
+                
+                instruction.textContent = `Point ${i + 1} of ${points.length}: Look at the dot and click`;
+                
+                // Wait a moment for user to look at the dot
+                setTimeout(() => {
+                    startSampling();
+                }, 500);
             };
 
             dot.onclick = () => {
-                if (this.currentGaze) {
+                stopSampling();
+                
+                const avgGaze = calculateAverage(gazeSamples);
+                const screenX = points[i][0] * window.innerWidth;
+                const screenY = points[i][1] * window.innerHeight;
+                
+                if (avgGaze) {
                     this.customCalibrationData.push({
-                        screenX: points[i][0] * window.innerWidth,
-                        screenY: points[i][1] * window.innerHeight,
+                        screenX: screenX,
+                        screenY: screenY,
+                        gazeX: avgGaze.x,
+                        gazeY: avgGaze.y
+                    });
+                } else if (this.currentGaze) {
+                    // Fallback to current gaze if no samples collected
+                    this.customCalibrationData.push({
+                        screenX: screenX,
+                        screenY: screenY,
                         gazeX: this.currentGaze.x,
                         gazeY: this.currentGaze.y
                     });
                 }
+                
                 i++;
-                move();
+                setTimeout(move, 200);
             };
 
             move();
         });
+    }
+
+    /* =========================================================
+       CALIBRATION WRAPPER
+       ========================================================= */
+
+    async startCalibration(callback) {
+        try {
+            // Use WebGazer's built-in calibration for better accuracy
+            await webgazer.clearData();
+            
+            // Start the custom calibration flow
+            await this.startCustomCalibration();
+            
+            // Mark as calibrated
+            this.isCalibrated = true;
+            
+            if (callback) {
+                callback(true, null);
+            }
+        } catch (error) {
+            console.error('Calibration failed:', error);
+            if (callback) {
+                callback(false, error.message || 'Calibration failed. Please try again.');
+            }
+        }
     }
 
     /* =========================================================
@@ -297,12 +426,33 @@ class GazeTracker {
         this.isTracking = false;
     }
 
+    pauseTracking() {
+        this.isTracking = false;
+    }
+
+    resumeTracking() {
+        if (this.isCalibrated) {
+            this.isTracking = true;
+        }
+    }
+
     setGazeListener(cb) {
         this.gazeListener = cb;
     }
 
     getCurrentGaze() {
         return this.currentGaze;
+    }
+
+    /**
+     * Calculate distance between two gaze points
+     * Used by confusion detector for saccade analysis
+     */
+    calculateDistance(point1, point2) {
+        if (!point1 || !point2) return 0;
+        const dx = point1.x - point2.x;
+        const dy = point1.y - point2.y;
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
     /* =========================================================
