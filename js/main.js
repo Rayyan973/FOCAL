@@ -1,38 +1,52 @@
 /**
  * Main Application Controller
- * Orchestrates all FOCAL components
+ * --------------------------------------------------
+ * Orchestrates all FOCAL components:
+ *  - Consent & privacy handling
+ *  - Gaze tracking lifecycle
+ *  - Confusion detection pipeline
+ *  - Adaptive UI responses
+ *  - Analytics recording
  */
 
 class FOCALApp {
     constructor() {
+        // Whether user has granted eye-tracking consent
         this.consentGiven = false;
+
+        // Whether gaze tracking is currently active
         this.trackingActive = false;
+
+        // Whether the app has finished initialization
         this.initialized = false;
     }
 
     /**
-     * Initialize the application
+     * Initialize the FOCAL application
      */
     async initialize() {
-        console.log('Initializing FOCAL - The Clarity Guardian');
+        console.log('Initializing FOCAL – The Clarity Guardian');
 
-        // Setup UI event listeners
+        // Wire up all UI and system event listeners
         this.setupEventListeners();
 
-        // Show consent modal
+        // Display privacy consent modal on first load
         this.showConsentModal();
 
-        // Initialize analytics
+        // Initialize analytics module
         analytics.initialize();
 
         this.initialized = true;
     }
 
     /**
-     * Setup all event listeners
+     * Register all UI + system event listeners
      */
     setupEventListeners() {
-        // Consent modal
+
+        /* ===============================
+           CONSENT MODAL BUTTONS
+           =============================== */
         const acceptBtn = document.getElementById('consentAccept');
         const declineBtn = document.getElementById('consentDecline');
 
@@ -44,13 +58,17 @@ class FOCALApp {
             declineBtn.addEventListener('click', () => this.handleConsent(false));
         }
 
-        // Tracking indicator
+        /* ===============================
+           TRACKING INDICATOR TOGGLE
+           =============================== */
         const indicator = document.getElementById('trackingIndicator');
         if (indicator) {
             indicator.addEventListener('click', () => this.toggleTracking());
         }
 
-        // Tooltip dismiss
+        /* ===============================
+           TOOLTIP DISMISS
+           =============================== */
         const dismissTooltip = document.getElementById('dismissTooltip');
         if (dismissTooltip) {
             dismissTooltip.addEventListener('click', () => {
@@ -58,7 +76,9 @@ class FOCALApp {
             });
         }
 
-        // Chatbot close
+        /* ===============================
+           CHATBOT CLOSE BUTTON
+           =============================== */
         const closeChatbot = document.getElementById('closeChatbot');
         if (closeChatbot) {
             closeChatbot.addEventListener('click', () => {
@@ -66,7 +86,9 @@ class FOCALApp {
             });
         }
 
-        // Terms checkbox
+        /* ===============================
+           TERMS & CONDITIONS CHECKBOX
+           =============================== */
         const termsCheckbox = document.getElementById('termsCheckbox');
         if (termsCheckbox) {
             termsCheckbox.addEventListener('change', (e) => {
@@ -77,7 +99,9 @@ class FOCALApp {
             });
         }
 
-        // Fee breakdown toggle
+        /* ===============================
+           FEE BREAKDOWN TOGGLE
+           =============================== */
         const feeHeader = document.getElementById('feeBreakdownHeader');
         if (feeHeader) {
             feeHeader.addEventListener('click', () => {
@@ -90,7 +114,9 @@ class FOCALApp {
             });
         }
 
-        // Submit button
+        /* ===============================
+           SUBMIT BUTTON (DEMO MODE)
+           =============================== */
         const submitBtn = document.getElementById('submitButton');
         if (submitBtn) {
             submitBtn.addEventListener('click', () => {
@@ -98,18 +124,22 @@ class FOCALApp {
             });
         }
 
-        // Promo code
+        /* ===============================
+           PROMO CODE (DEMO)
+           =============================== */
         const applyPromo = document.getElementById('applyPromo');
         if (applyPromo) {
             applyPromo.addEventListener('click', () => {
-                const promoCode = document.getElementById('promoCode').value;
+                const promoCode = document.getElementById('promoCode')?.value;
                 if (promoCode) {
                     alert('Promo code applied! (Demo mode)');
                 }
             });
         }
 
-        // Setup confusion detection callbacks
+        /* ===============================
+           CONFUSION DETECTOR CALLBACKS
+           =============================== */
         confusionDetector.setOnConfusionDetected((data) => {
             adaptiveUI.handleConfusion(data);
             analytics.recordConfusionEvent(data);
@@ -119,15 +149,23 @@ class FOCALApp {
             adaptiveUI.handleConfusionResolved(data);
         });
 
-        // Setup gaze listener
+        /* ===============================
+           GAZE STREAM PIPELINE
+           =============================== */
         gazeTracker.setGazeListener((gazePoint) => {
-            if (this.trackingActive) {
+            // Respect privacy kill-switch
+            if (!FOCAL_CONFIG.privacy.eyeTrackingEnabled) return;
+
+            // Only process gaze when tracking is active
+            if (this.trackingActive && gazePoint) {
                 confusionDetector.processGaze(gazePoint);
                 analytics.recordGazePoint(gazePoint);
             }
         });
 
-        // Handle tab visibility (pause when tab is hidden)
+        /* ===============================
+           TAB VISIBILITY HANDLING
+           =============================== */
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 gazeTracker.pauseTracking();
@@ -138,7 +176,7 @@ class FOCALApp {
     }
 
     /**
-     * Show consent modal
+     * Display consent modal
      */
     showConsentModal() {
         const modal = document.getElementById('consentModal');
@@ -158,140 +196,97 @@ class FOCALApp {
     }
 
     /**
-     * Handle consent decision
+     * Handle user consent decision
      */
     async handleConsent(accepted) {
         this.consentGiven = accepted;
         this.hideConsentModal();
 
-        if (accepted) {
-            // Show loading message
-            this.showLoadingMessage('Requesting camera access...');
-            
-            try {
-                // Initialize WebGazer (this will request camera permissions)
-                const initialized = await gazeTracker.initialize();
-                
-                this.hideLoadingMessage();
-                
-                if (initialized) {
-                    // Wait a moment for WebGazer to stabilize
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                    
-                    // Start calibration
-                    await this.startCalibration();
-                } else {
-                    const errorDetails = 'Failed to initialize eye tracking.\n\n' +
-                        'Please:\n' +
-                        '1. Open browser console (Press F12) and check for error messages\n' +
-                        '2. Look for messages starting with "Step 1:", "Step 2:", etc.\n' +
-                        '3. Common issues:\n' +
-                        '   - Camera permissions not granted (check browser address bar)\n' +
-                        '   - Webcam being used by another app\n' +
-                        '   - WebGazer library failed to load (check internet connection)\n' +
-                        '   - Browser compatibility issues\n\n' +
-                        'See TROUBLESHOOTING.md for detailed help.\n\n' +
-                        'You can continue without tracking if needed.';
-                    
-                    alert(errorDetails);
-                    this.updateTrackingIndicator(false);
-                }
-            } catch (error) {
-                this.hideLoadingMessage();
-                console.error('Error during initialization:', error);
-                alert(`Failed to initialize eye tracking:\n\n${error.message}\n\nPlease check the browser console (F12) for more details.\n\nYou can continue without tracking if needed.`);
-                this.updateTrackingIndicator(false);
-            }
-        } else {
-            // User declined - continue without tracking
+        if (!accepted) {
             this.updateTrackingIndicator(false);
             console.log('User declined eye tracking. Continuing without FOCAL.');
+            return;
+        }
+
+        this.showLoadingMessage('Requesting camera access…');
+
+        try {
+            // Initialize gaze tracker (WebGazer / FaceMesh)
+            const initialized = await gazeTracker.initialize();
+            this.hideLoadingMessage();
+
+            if (!initialized) {
+                throw new Error('Eye tracking initialization failed');
+            }
+
+            // Allow camera feed to stabilize
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // Begin calibration flow
+            await this.startCalibration();
+
+        } catch (error) {
+            console.error(error);
+            this.hideLoadingMessage();
+            alert(
+                'Failed to initialize eye tracking.\n\n' +
+                'Please ensure:\n' +
+                '- Camera permissions are granted\n' +
+                '- Webcam is not used by another app\n' +
+                '- You are using Chrome / Edge\n\n' +
+                'You may continue without eye tracking.'
+            );
+            this.updateTrackingIndicator(false);
         }
     }
 
     /**
-     * Start calibration process
+     * Start calibration flow
      */
     async startCalibration() {
-        // Show calibration instructions
-        const proceed = confirm('Calibration Instructions:\n\n1. Look directly at each dot as it appears\n2. Keep your head still\n3. Ensure good lighting\n4. This takes about 30 seconds\n\nClick OK to start calibration.');
-        
+        const proceed = confirm(
+            'Calibration Instructions:\n\n' +
+            '1. Look directly at each dot\n' +
+            '2. Keep your head still\n' +
+            '3. Ensure good lighting\n\n' +
+            'Click OK to begin.'
+        );
+
         if (!proceed) {
             this.updateTrackingIndicator(false);
             return;
         }
 
-        this.showLoadingMessage('Starting calibration...');
+        this.showLoadingMessage('Calibrating eye tracking…');
 
         await gazeTracker.startCalibration((success, errorMessage) => {
             this.hideLoadingMessage();
-            
+
             if (success) {
-                // Start tracking
                 this.startTracking();
-                alert('✅ Calibration complete! Eye tracking is now active.\n\nYou can now use the checkout normally. The system will detect if you\'re confused and offer help.');
+                alert('Calibration complete! Eye tracking is now active.');
             } else {
-                const retry = confirm(`Calibration failed: ${errorMessage || 'Unknown error'}\n\nPossible causes:\n- Poor lighting\n- Camera blocked\n- Head too close/far from screen\n\nWould you like to try again?`);
-                if (retry) {
-                    this.startCalibration();
-                } else {
-                    this.updateTrackingIndicator(false);
-                    alert('You can continue without eye tracking. The checkout will work normally.');
-                }
+                const retry = confirm(
+                    `Calibration failed.\n\n${errorMessage || ''}\n\nTry again?`
+                );
+
+                retry ? this.startCalibration() : this.updateTrackingIndicator(false);
             }
         });
     }
 
     /**
-     * Show loading message
-     */
-    showLoadingMessage(message) {
-        // Create or update loading message
-        let loader = document.getElementById('focalLoader');
-        if (!loader) {
-            loader = document.createElement('div');
-            loader.id = 'focalLoader';
-            loader.style.cssText = `
-                position: fixed;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                background: white;
-                padding: 20px 30px;
-                border-radius: 8px;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-                z-index: 10001;
-                text-align: center;
-            `;
-            document.body.appendChild(loader);
-        }
-        loader.innerHTML = `<p style="margin: 0; font-size: 16px;">${message}</p>`;
-        loader.style.display = 'block';
-    }
-
-    /**
-     * Hide loading message
-     */
-    hideLoadingMessage() {
-        const loader = document.getElementById('focalLoader');
-        if (loader) {
-            loader.style.display = 'none';
-        }
-    }
-
-    /**
-     * Start tracking
+     * Start gaze tracking
      */
     startTracking() {
-        const started = gazeTracker.startTracking();
-        if (started) {
+        if (gazeTracker.startTracking()) {
             this.trackingActive = true;
             this.updateTrackingIndicator(true);
         }
     }
 
     /**
-     * Stop tracking
+     * Stop gaze tracking
      */
     stopTracking() {
         gazeTracker.stopTracking();
@@ -300,65 +295,57 @@ class FOCALApp {
     }
 
     /**
-     * Toggle tracking on/off
+     * Toggle gaze tracking
      */
     toggleTracking() {
         if (!this.consentGiven) {
-            alert('Please enable eye tracking first by accepting the consent modal.');
+            alert('Please enable eye tracking via consent first.');
             return;
         }
 
-        if (this.trackingActive) {
-            this.stopTracking();
-        } else {
-            if (gazeTracker.isCalibrated) {
-                this.startTracking();
-            } else {
-                this.startCalibration();
-            }
-        }
+        this.trackingActive
+            ? this.stopTracking()
+            : gazeTracker.isCalibrated
+                ? this.startTracking()
+                : this.startCalibration();
     }
 
     /**
-     * Update tracking indicator UI
+     * Update UI tracking indicator
      */
     updateTrackingIndicator(active) {
         const indicator = document.getElementById('trackingIndicator');
         const status = document.getElementById('trackingStatus');
         const eyeStatus = document.getElementById('eyeStatus');
 
-        if (indicator && status && eyeStatus) {
-            if (active) {
-                indicator.classList.remove('inactive');
-                indicator.classList.add('active');
-                status.textContent = 'Active';
-                eyeStatus.textContent = '👁️';
-            } else {
-                indicator.classList.remove('active');
-                indicator.classList.add('inactive');
-                status.textContent = 'Inactive';
-                eyeStatus.textContent = '👁️‍🗨️';
-            }
-        }
+        if (!indicator || !status || !eyeStatus) return;
+
+        indicator.classList.toggle('active', active);
+        indicator.classList.toggle('inactive', !active);
+        status.textContent = active ? 'Active' : 'Inactive';
+        eyeStatus.textContent = active ? '👁️' : '👁️‍🗨️';
     }
 
     /**
-     * Handle payment completion
+     * Handle payment completion (demo)
      */
     handlePaymentComplete() {
         analytics.recordCompletion();
-        alert('Payment completed successfully! (Demo mode)\n\nCheck the analytics dashboard to see your session metrics.');
+        alert('Payment completed successfully! (Demo mode)');
     }
 
     /**
-     * Cleanup on page unload
+     * Cleanup resources
      */
     cleanup() {
         gazeTracker.cleanup();
     }
 }
 
-// Initialize app when DOM is ready
+/* =====================================================
+   APP BOOTSTRAP
+   ===================================================== */
+
 let app;
 
 if (document.readyState === 'loading') {
@@ -371,10 +358,6 @@ if (document.readyState === 'loading') {
     app.initialize();
 }
 
-// Cleanup on page unload
 window.addEventListener('beforeunload', () => {
-    if (app) {
-        app.cleanup();
-    }
+    app?.cleanup();
 });
-

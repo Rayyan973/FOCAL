@@ -646,3 +646,29 @@ body {
     }
 }
 
+
+
+/* Security Panel Styles */
+.security-panel {
+    background: #f1f5f9;
+    padding: 15px 20px;
+    border-radius: 8px;
+    border-left: 4px solid #28a745;
+    margin-bottom: 20px;
+}
+
+.security-panel h3 {
+    margin-bottom: 10px;
+    color: #28a745;
+    font-size: 18px;
+}
+
+.security-panel ul {
+    margin-top: 10px;
+    padding-left: 20px;
+}
+
+.security-panel li {
+    margin-bottom: 5px;
+}
+

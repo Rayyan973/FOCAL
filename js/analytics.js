@@ -9,6 +9,8 @@ class Analytics {
         this.completionTime = null;
         this.gazeHeatmap = [];
         this.metricsChart = null;
+        this.metricsInterval = null;
+
         this.chartData = {
             labels: [],
             confusion: [],
@@ -33,22 +35,20 @@ class Analytics {
         const close = document.getElementById('closeDashboard');
         const dashboard = document.getElementById('analyticsDashboard');
 
-        if (toggle) {
+        if (toggle && dashboard) {
             toggle.addEventListener('click', () => {
-                if (dashboard) {
-                    dashboard.style.display = dashboard.style.display === 'none' ? 'block' : 'none';
-                    if (dashboard.style.display === 'block') {
-                        this.updateDashboard();
-                    }
+                dashboard.style.display =
+                    dashboard.style.display === 'none' ? 'block' : 'none';
+
+                if (dashboard.style.display === 'block') {
+                    this.updateDashboard();
                 }
             });
         }
 
-        if (close) {
+        if (close && dashboard) {
             close.addEventListener('click', () => {
-                if (dashboard) {
-                    dashboard.style.display = 'none';
-                }
+                dashboard.style.display = 'none';
             });
         }
     }
@@ -57,15 +57,14 @@ class Analytics {
      * Record gaze point for heatmap
      */
     recordGazePoint(gazePoint) {
-        if (!gazePoint) return;
+        if (!gazePoint || typeof gazePoint.x !== 'number') return;
 
         this.gazeHeatmap.push({
             x: gazePoint.x,
             y: gazePoint.y,
-            timestamp: gazePoint.timestamp
+            timestamp: gazePoint.timestamp || Date.now()
         });
 
-        // Keep only recent points (last 1000)
         if (this.gazeHeatmap.length > 1000) {
             this.gazeHeatmap.shift();
         }
@@ -75,10 +74,20 @@ class Analytics {
      * Record confusion event
      */
     recordConfusionEvent(event) {
-        const timeElapsed = (Date.now() - this.sessionStartTime) / 1000;
-        this.chartData.labels.push(timeElapsed.toFixed(0) + 's');
+        const timeElapsed =
+            (Date.now() - this.sessionStartTime) / 1000;
+
+        this.chartData.labels.push(`${timeElapsed.toFixed(0)}s`);
         this.chartData.confusion.push(1);
-        this.chartData.interventions.push(adaptiveUI.getInterventionCount());
+
+        const interventions =
+            typeof adaptiveUI !== 'undefined'
+                ? adaptiveUI.getInterventionCount()
+                : 0;
+
+        this.chartData.interventions.push(interventions);
+
+        this.updateChart();
     }
 
     /**
@@ -93,10 +102,15 @@ class Analytics {
      * Initialize metrics chart
      */
     initializeChart() {
-        const ctx = document.getElementById('metricsChart');
-        if (!ctx) return;
+        const canvas = document.getElementById('metricsChart');
+        if (!canvas) return;
 
-        this.metricsChart = new Chart(ctx, {
+        if (typeof Chart === 'undefined') {
+            console.warn('Chart.js not loaded. Metrics chart disabled.');
+            return;
+        }
+
+        this.metricsChart = new Chart(canvas, {
             type: 'line',
             data: {
                 labels: this.chartData.labels,
@@ -122,7 +136,8 @@ class Analytics {
                 maintainAspectRatio: true,
                 scales: {
                     y: {
-                        beginAtZero: true
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
                     }
                 }
             }
@@ -133,12 +148,12 @@ class Analytics {
      * Update chart with new data
      */
     updateChart() {
-        if (this.metricsChart) {
-            this.metricsChart.data.labels = this.chartData.labels;
-            this.metricsChart.data.datasets[0].data = this.chartData.confusion;
-            this.metricsChart.data.datasets[1].data = this.chartData.interventions;
-            this.metricsChart.update();
-        }
+        if (!this.metricsChart) return;
+
+        this.metricsChart.data.labels = this.chartData.labels;
+        this.metricsChart.data.datasets[0].data = this.chartData.confusion;
+        this.metricsChart.data.datasets[1].data = this.chartData.interventions;
+        this.metricsChart.update();
     }
 
     /**
@@ -152,45 +167,36 @@ class Analytics {
         const width = canvas.width;
         const height = canvas.height;
 
-        // Clear canvas
         ctx.clearRect(0, 0, width, height);
 
-        // Create a 2D grid for heatmap
         const gridSize = 20;
         const grid = {};
 
-        // Count gaze points in each grid cell
         this.gazeHeatmap.forEach(point => {
-            const gridX = Math.floor((point.x / window.innerWidth) * (width / gridSize));
-            const gridY = Math.floor((point.y / window.innerHeight) * (height / gridSize));
+            const gridX = Math.floor(
+                (point.x / window.innerWidth) * (width / gridSize)
+            );
+            const gridY = Math.floor(
+                (point.y / window.innerHeight) * (height / gridSize)
+            );
             const key = `${gridX},${gridY}`;
-            
-            if (!grid[key]) {
-                grid[key] = 0;
-            }
-            grid[key]++;
+            grid[key] = (grid[key] || 0) + 1;
         });
 
-        // Find max intensity
-        let maxCount = 0;
-        Object.values(grid).forEach(count => {
-            if (count > maxCount) maxCount = count;
-        });
+        const maxCount = Math.max(...Object.values(grid));
+        if (!maxCount) return;
 
-        // Draw heatmap
-        Object.keys(grid).forEach(key => {
+        Object.entries(grid).forEach(([key, count]) => {
             const [gx, gy] = key.split(',').map(Number);
-            const intensity = grid[key] / maxCount;
-            
+            const intensity = count / maxCount;
+
             const x = gx * gridSize;
             const y = gy * gridSize;
 
-            // Color gradient: blue (low) -> yellow (medium) -> red (high)
-            const hue = (1 - intensity) * 240; // 240 = blue, 0 = red
-            const saturation = 100;
+            const hue = (1 - intensity) * 240;
             const lightness = 50 + intensity * 30;
 
-            ctx.fillStyle = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+            ctx.fillStyle = `hsl(${hue}, 100%, ${lightness}%)`;
             ctx.fillRect(x, y, gridSize, gridSize);
         });
     }
@@ -199,8 +205,11 @@ class Analytics {
      * Start collecting metrics
      */
     startMetricsCollection() {
-        // Update metrics every second
-        setInterval(() => {
+        if (this.metricsInterval) {
+            clearInterval(this.metricsInterval);
+        }
+
+        this.metricsInterval = setInterval(() => {
             this.updateMetrics();
         }, 1000);
     }
@@ -209,32 +218,36 @@ class Analytics {
      * Update metrics display
      */
     updateMetrics() {
-        const timeElapsed = (Date.now() - this.sessionStartTime) / 1000;
-        
-        const timeElement = document.getElementById('timeToCompletion');
-        if (timeElement) {
+        const now = Date.now();
+        const elapsed = (now - this.sessionStartTime) / 1000;
+
+        const timeEl = document.getElementById('timeToCompletion');
+        if (timeEl) {
             if (this.completionTime) {
-                const totalTime = (this.completionTime - this.sessionStartTime) / 1000;
-                timeElement.textContent = `${totalTime.toFixed(1)}s`;
+                const total =
+                    (this.completionTime - this.sessionStartTime) / 1000;
+                timeEl.textContent = `${total.toFixed(1)}s`;
             } else {
-                timeElement.textContent = `${timeElapsed.toFixed(1)}s`;
+                timeEl.textContent = `${elapsed.toFixed(1)}s`;
             }
         }
 
-        const confusionElement = document.getElementById('confusionEvents');
-        if (confusionElement) {
-            const events = confusionDetector.getConfusionEvents();
-            confusionElement.textContent = events.length;
+        const confusionEl = document.getElementById('confusionEvents');
+        if (confusionEl && typeof confusionDetector !== 'undefined') {
+            confusionEl.textContent =
+                confusionDetector.getConfusionEvents().length;
         }
 
-        const interventionsElement = document.getElementById('interventionsShown');
-        if (interventionsElement) {
-            interventionsElement.textContent = adaptiveUI.getInterventionCount();
+        const interventionEl = document.getElementById('interventionsShown');
+        if (interventionEl && typeof adaptiveUI !== 'undefined') {
+            interventionEl.textContent =
+                adaptiveUI.getInterventionCount();
         }
 
-        const statusElement = document.getElementById('completionStatus');
-        if (statusElement) {
-            statusElement.textContent = this.completionTime ? 'Completed' : 'In Progress';
+        const statusEl = document.getElementById('completionStatus');
+        if (statusEl) {
+            statusEl.textContent =
+                this.completionTime ? 'Completed' : 'In Progress';
         }
     }
 
@@ -254,19 +267,20 @@ class Analytics {
         this.sessionStartTime = Date.now();
         this.completionTime = null;
         this.gazeHeatmap = [];
+
         this.chartData = {
             labels: [],
             confusion: [],
             interventions: []
         };
-        
+
         if (this.metricsChart) {
             this.metricsChart.destroy();
+            this.metricsChart = null;
             this.initializeChart();
         }
     }
 }
 
-// Initialize global analytics
+// Global analytics instance
 const analytics = new Analytics();
-
