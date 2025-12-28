@@ -1,250 +1,75 @@
-# FOCAL - The Clarity Guardian
+# FOCAL — The Clarity Guardian
 
-**Payment Confusion Detector** - A computer vision system that monitors eye movements during checkout to detect user confusion and provide real-time contextual help.
+FOCAL (Focused Ocular Confusion Analysis & Learning) is a fintech hackathon checkout demo. It uses optional webcam gaze estimates to identify possible hesitation and explain the total, fees and terms. The goal is to help people understand a payment before they abandon checkout.
 
-## 🎯 Project Overview
+Payment, subscription, agent and email actions are simulations. No card details are requested. The rules measure gaze patterns. They cannot establish what someone is thinking or whether assistance improves conversion.
 
-FOCAL (Focused Ocular Confusion Analysis & Learning) is an innovative eye-tracking solution for fintech checkout optimization. It detects when users are confused by analyzing gaze patterns (fixations, saccades, regressions) and responds with adaptive UI interventions to reduce cart abandonment and improve user understanding.
+## Run locally
 
-## ✨ Key Features
+Use Node.js 24 and npm for the tested setup. Install once from the project root.
 
-- **Real-time Eye Tracking**: Uses WebGazeJS to track gaze coordinates via webcam
-- **Confusion Detection**: Advanced algorithm detects confusion based on:
-  - Dwell time on specific areas
-  - Repeated visits to the same text block
-  - Rapid eye jumps between distant elements
-  - Oscillation patterns
-- **Adaptive UI Responses**:
-  - **Mild Confusion**: Subtle visual highlights and tooltips
-  - **Moderate Confusion**: Auto-expand sections, inline clarifications
-  - **Sustained Confusion**: Offer human support via chatbot
-- **Privacy-First**: All processing happens locally in the browser, no data sent to servers
-- **Analytics Dashboard**: Real-time heatmaps, metrics, and session analytics
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-1. **Node.js** (v14 or higher) - For running the local server
-   ```bash
-   node --version  # Check if installed
-   ```
-
-2. **Modern Web Browser** with:
-   - Webcam access capability
-   - JavaScript enabled
-   - HTTPS or localhost (required for webcam access)
-
-3. **WebGazeJS Library** - Automatically loaded via CDN (no installation needed)
-
-4. **Chart.js** - Automatically loaded via CDN for analytics visualization
-
-### Installation & Running
-
-1. **Clone or navigate to the project directory:**
-   ```bash
-   cd /home/rayyan/projects/FOCAL
-   ```
-
-2. **Install HTTP server (if not already installed):**
-   ```bash
-   npm install -g http-server
-   # OR use npx (no installation needed)
-   ```
-
-3. **Start the local server:**
-   ```bash
-   npm start
-   # OR
-   npx http-server . -p 8080 -c-1
-   ```
-
-4. **Open in browser:**
-   - Navigate to `http://localhost:8080`
-   - **Important**: Use `localhost` or `127.0.0.1` (HTTPS required for webcam in production)
-
-5. **Grant webcam permissions** when prompted by your browser
-
-## 📋 Usage Guide
-
-### First Time Setup
-
-1. **Consent Modal**: When you first load the page, you'll see a privacy consent modal
-   - Click "Enable Eye Tracking" to proceed with FOCAL
-   - Click "Continue Without Tracking" to use checkout without eye tracking
-
-2. **Calibration**: If you enable tracking:
-   - You'll be prompted to calibrate by looking at 9 dots on screen
-   - Follow the on-screen instructions
-   - This takes ~30 seconds and improves accuracy
-
-3. **Tracking Indicator**: 
-   - Green indicator (top-right) = Tracking active
-   - Red indicator = Tracking inactive
-   - Click to pause/resume tracking anytime
-
-### Using the Checkout
-
-1. **Normal Flow**: Simply review items and complete payment as usual
-2. **Confusion Detection**: If you hesitate or re-read sections:
-   - Tooltips appear with helpful explanations
-   - Sections auto-expand with details
-   - After sustained confusion, a help chatbot appears
-
-3. **Analytics Dashboard**: Click "📊 View Analytics" (bottom-left) to see:
-   - Gaze heatmap visualization
-   - Confusion events timeline
-   - Intervention metrics
-   - Completion statistics
-
-## 🏗️ Architecture
-
-### Phase Implementation
-
-- **Phase 0**: Scope lock & project structure ✅
-- **Phase 1**: Checkout UI foundation with semantic zones ✅
-- **Phase 2**: Privacy & consent layer ✅
-- **Phase 3**: WebGazeJS eye tracking integration ✅
-- **Phase 4**: Gaze-to-zone mapping ✅
-- **Phase 5**: Confusion metrics engine ✅
-- **Phase 6**: Confusion detection logic ✅
-- **Phase 7**: Adaptive UI response layer ✅
-- **Phase 8**: Feedback loop & resolution detection ✅
-- **Phase 9**: Validation dashboard with heatmaps ✅
-- **Phase 10**: Error handling & polish ✅
-
-### File Structure
-
-```
-FOCAL/
-├── index.html              # Main HTML structure
-├── styles/
-│   └── main.css           # All styling
-├── js/
-│   ├── config.js          # Configuration & thresholds
-│   ├── zones.js           # Zone mapping system
-│   ├── gaze-tracker.js    # WebGazeJS integration
-│   ├── confusion-detector.js  # Confusion detection algorithm
-│   ├── adaptive-ui.js     # UI response layer
-│   ├── analytics.js       # Analytics & dashboard
-│   └── main.js            # Main app controller
-├── package.json           # Project metadata
-└── README.md             # This file
+```sh
+npm ci
+npm start
 ```
 
-### Key Components
+Open [http://localhost:8080](http://localhost:8080) in a current desktop browser. `npm run dev` starts the same loopback server. No build step, account or API key is needed. Installation downloads dependencies. The page uses local Chart.js, WebGazer and MediaPipe assets. Use the supplied server so their paths resolve.
 
-1. **ZoneManager** (`zones.js`): Maps UI elements to semantic zones
-2. **GazeTracker** (`gaze-tracker.js`): Handles WebGazeJS, calibration, gaze streaming
-3. **ConfusionDetector** (`confusion-detector.js`): Analyzes gaze patterns, detects confusion
-4. **AdaptiveUI** (`adaptive-ui.js`): Responds to confusion with contextual help
-5. **Analytics** (`analytics.js`): Tracks metrics, generates heatmaps, visualizations
+### Try checkout without a camera
 
-## 🔧 Configuration
+1. Select **Continue Without Tracking**. Open **Fee Breakdown** and **Terms and Conditions**. Reading the terms leaves the agreement box unchecked.
+2. Check the total. The $29.99 subscription, $2.50 processing fee and $2.70 tax add up to $35.19. Optionally apply `SAVE20` once. The demo takes 20% off the order, rounded to $7.04, giving $28.15.
+3. Check the agreement box and select **Complete Payment**. The button locks after completion. **View Analytics** shows the elapsed time, **Completed** and zero gaze events for a session without tracking.
 
-Edit `js/config.js` to customize:
+### Try tracking with a consenting tester
 
-- **Confusion Thresholds**: Dwell time, revisit count, saccade distance
-- **UI Response Delays**: Tooltip delay, animation duration
-- **Privacy Settings**: Local-only processing, data persistence
+1. Select **Enable Eye Tracking**. Allow camera access. Look at each of nine dots before clicking it. Keep your face well lit and your head steady. A missing eye sample leaves the current point in place.
+2. Once **Active**, review checkout normally. For a deliberate test, look at **Total** or the terms continuously. The expected transitions below assume the estimates stay inside that zone.
+3. Click **Active** to pause. **Paused** resumes. Hiding the tab pauses an active session. Use **Recalibrate** after changing position or resizing the browser. **Turn camera off** releases the stream. **Inactive** reopens consent.
+4. Open **View Analytics** to inspect the timeline, counts and zone table. Opening the dashboard pauses tracking. **Resume live heatmap** lets you see gaze positions update once per second. While the dashboard is open, samples affect the heatmap only. Close it to return to checkout.
 
-```javascript
-thresholds: {
-    dwellTime: 5000,        // 5 seconds
-    revisitCount: 3,
-    saccadeDistance: 300,   // pixels
-    sustainedConfusionDuration: 15000  // 15 seconds
-}
+## Detection and feedback
+
+| Continuous visit | Expected response |
+|---|---|
+| 5 seconds | Highlight the zone and show a tooltip after 1 second |
+| 10 seconds | Show a summary and expand the relevant fees or terms |
+| 15 seconds | Offer support choices and a local FAQ in the chat panel |
+
+The thresholds in [js/config.js](js/config.js) use milliseconds and viewport pixels. A third revisit after absences over 500 ms, or five recent jumps averaging at least 300 pixels within 2 seconds, can trigger mild help. Multiple signals or a return from A to B to A within 2 seconds can trigger moderate help sooner. Each escalation counts as one event and one intervention. Leaving the zone or losing valid samples for over 1.5 seconds ends a visit. Dwell totals sum intervals within visits. The chat offer stays available until dismissed or tracking stops or pauses.
+
+The heatmap bins the latest 1,000 accepted positions relative to the viewport at sampling time. Scrolling changes what lies under each position. The table reports cumulative dwell, revisits and individual jumps of at least 300 pixels per destination zone. Completion time starts at page initialization and includes setup.
+
+## Data and controls
+
+- The camera document loads after consent. WebGazer trains on the calibration clicks. Cross-session storage, prediction dots and automatic mouse training are disabled.
+- Pausing disables the video track and prediction loop but keeps the session ready to resume. Turning the camera off, cancelling, leaving the page or completing checkout releases the stream. Reload to clear in-memory analytics and start over.
+- Voice help is opt-in. It uses an installed English voice marked local by the browser when available. The visual help works independently.
+- [server.js](server.js) serves browser assets. There is no analytics upload endpoint. The checkout and support buttons make no payment or contact requests.
+
+## Test
+
+```sh
+npm test
+npx playwright install chromium
+npm run test:browser
 ```
 
-## 🔒 Privacy & Ethics
+With a compatible existing Chromium executable, skip the browser download and run `CHROMIUM_PATH=/path/to/chromium npm run test:browser`. Playwright starts an isolated loopback server and uses synthetic camera input. It does not need access to your webcam.
 
-- ✅ **Local Processing**: All gaze data processed in browser, never sent to server
-- ✅ **No Storage**: No images, videos, or personal data stored
-- ✅ **User Control**: One-click disable, clear consent flow
-- ✅ **Transparency**: Visual indicator shows when tracking is active
-- ✅ **Opt-out**: Users can continue checkout without tracking
+The verified run used Node 24.18.0 and headless Chromium 158 on Linux. Five Node tests and eight browser tests passed. The detector reported exactly 16,000 ms of dwell at 1, 4 and 20 samples per second, with transitions at 5, 10 and 15 seconds. One browser test loaded the local MediaPipe model against a faceless stream. Another trained WebGazer's regression with nine synthetic eye patches. The timed intervention test injected deterministic predictions.
 
-## 🧪 Testing & Demo
+No consenting-person trial, physical webcam accuracy, abandonment rate, voice output or cross-browser performance was measured. See [FIXES.md](FIXES.md) for verification coverage and [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for recovery steps.
 
-### Demo Scenarios
+## Source map
 
-1. **Normal User Flow**:
-   - Accept consent → Calibrate → Complete checkout normally
-   - Observe minimal interventions
+- `index.html`, `styles/main.css` and `js/main.js` implement checkout, consent and the session controls.
+- `camera.html`, `js/gaze-tracker.js` and `js/security.js` manage the camera, calibration and privacy settings.
+- `js/zones.js` maps viewport positions to six checkout zones. `js/confusion-detector.js` tracks visits and emits transitions.
+- `js/adaptive-ui.js` presents contextual assistance. `js/analytics.js` updates the heatmap, chart, timeline and zone table.
 
-2. **Confused User Flow**:
-   - Accept consent → Calibrate
-   - Deliberately hesitate on "Total Summary" or "Terms"
-   - Watch tooltips appear, sections expand
-   - After 15 seconds, chatbot appears
+Future work includes consenting-user validation, multilingual assistance, mobile device testing, learned detection, intervention experiments and real payment or support integrations.
 
-3. **Privacy Opt-out**:
-   - Decline consent → Continue without tracking
-   - Checkout works normally, no eye tracking
+## Credits and license
 
-### Validation
-
-- Check analytics dashboard for:
-  - Gaze heatmap accuracy
-  - Confusion event detection
-  - Intervention effectiveness
-  - Completion metrics
-
-## 🐛 Troubleshooting
-
-### Webcam Not Working
-- Ensure browser has camera permissions
-- Check if another app is using the webcam
-- Try refreshing the page
-- Use HTTPS or localhost (required for webcam)
-
-### Calibration Fails
-- Ensure good lighting
-- Sit at comfortable distance from screen
-- Try recalibrating
-- Continue without tracking if needed
-
-### Tracking Inaccurate
-- Recalibrate (click tracking indicator)
-- Adjust lighting conditions
-- Ensure stable head position
-- Check webcam quality
-
-## 📊 Metrics Tracked
-
-- **Time to Completion**: Total checkout time
-- **Confusion Events**: Number of confusion detections
-- **Interventions Shown**: Tooltips, expansions, chatbot offers
-- **Gaze Heatmap**: Visual representation of where users looked
-- **Zone Metrics**: Per-zone dwell time, revisits, saccades
-
-## 🎯 Success Criteria
-
-✅ Confusion detected before abandonment  
-✅ UI responds contextually to confusion  
-✅ User proceeds without manual help  
-✅ Privacy controls visible and respected  
-✅ All processing happens locally  
-✅ Graceful degradation when tracking unavailable  
-
-## 🚧 Future Enhancements
-
-- Machine learning model for improved confusion detection
-- A/B testing framework for intervention effectiveness
-- Multi-language support
-- Mobile device compatibility
-- Integration with real payment processors
-- Advanced heatmap analytics
-
-## 📝 License
-
-MIT License - Feel free to use for hackathon or learning purposes
-
-## 👥 Credits
-
-Built for Fintech Hackathon - "The Clarity Guardian" project
-
----
-
-**Note**: This is a demonstration/prototype system. For production use, additional security, privacy, and performance optimizations would be required.
+Built for the Fintech Hackathon as “The Clarity Guardian”. FOCAL's first-party code is identified as MIT in the project manifest. Dependencies retain their own licenses, including WebGazer 3.5.3 (GPL-3.0-or-later). No third-party bundles are checked in.

@@ -1,113 +1,27 @@
-# Troubleshooting Guide - WebGazer Initialization
+# Troubleshooting FOCAL
 
-## Issue: "Failed to initialize eye tracking" Error
+## The page or model fails to load
 
-If you're seeing this error after granting camera permissions, follow these steps:
+Run `npm ci` in a fresh project copy and start `npm start`. Open [localhost on port 8080](http://localhost:8080). A file URL or a generic static server will miss the routes for WebGazer and the MediaPipe model. If the port is busy, stop the other local server or use its own terminal to shut it down.
 
-### Step 1: Check Browser Console
-1. Open browser developer tools (Press F12)
-2. Go to the "Console" tab
-3. Look for error messages starting with "Step 1:", "Step 2:", etc.
-4. Note the exact error message
+Checkout works without tracking. A missing Chart.js bundle disables the line chart. Counts, the text timeline and heatmap remain available. For a camera setup failure, check the browser Network panel for local requests to `camera.html`, `webgazer.js` and `mediapipe/face_mesh/`.
 
-### Step 2: Common Issues and Solutions
+## Permission denied or camera busy
 
-#### Issue A: "WebGazer library not loaded"
-**Symptoms**: Error in console about WebGazer being undefined
+Check the browser's camera permission for localhost and the operating system's camera settings. Close other camera applications. Click **Inactive** to reopen consent and try again. Setup times out after 30 seconds. Choose **Continue Without Tracking** to dismiss setup immediately.
 
-**Solutions**:
-- Check your internet connection
-- The WebGazer CDN might be blocked - try a different network
-- Check browser console for network errors loading `webgazer.js`
-- Try refreshing the page
+## A calibration dot stays in place
 
-#### Issue B: "Camera permission denied"
-**Symptoms**: Error about camera access
+Look directly at the dot, face the camera in even light and click again. No detected eyes means no training sample. After a recorded click, the dot waits for a prediction. Calibration times out after 60 seconds. Use **Cancel** or Escape to release the camera.
 
-**Solutions**:
-1. Check browser address bar for camera icon
-2. Click the camera icon and select "Allow"
-3. Go to browser settings → Privacy → Camera → Allow for this site
-4. Refresh the page and try again
+## Gaze is missing or inaccurate
 
-#### Issue C: "Camera is being used by another application"
-**Symptoms**: Error about camera not readable
+Use **Recalibrate** in the privacy panel, especially after moving the camera, changing posture or resizing the window. A green status means tracking is enabled. It does not guarantee a usable prediction on every frame. Invalid and off-screen estimates are discarded. No red pointer or webcam preview is expected.
 
-**Solutions**:
-1. Close other apps using the camera (Zoom, Teams, Skype, etc.)
-2. Close other browser tabs that might be using the camera
-3. Restart your browser
-4. Try again
+Opening analytics or switching tabs pauses tracking. Resume explicitly. In analytics, **Resume live heatmap** shows accepted positions without attributing them to checkout zones underneath the dashboard. If camera access is interrupted, check the notice and retry from **Inactive**.
 
-#### Issue D: "WebGazer.begin() failed"
-**Symptoms**: Error during Step 4 initialization
+## Help or speech is missing
 
-**Solutions**:
-1. Ensure you're using a modern browser (Chrome, Firefox, Edge)
-2. Try a different browser
-3. Check if WebGazer video element appears (even if hidden)
-4. Check browser console for specific error details
-5. Try refreshing the page
+Check that the gaze estimates stay within a single zone long enough. Leaving a zone clears pending tooltips. Long gaps also break a visit. Voice help requires an explicit opt-in and an English voice marked local by the browser. The agent and email buttons display examples only.
 
-### Step 3: Manual Testing
-
-1. **Test Camera Access**:
-   - Open browser console (F12)
-   - Run: `navigator.mediaDevices.getUserMedia({ video: true }).then(stream => { console.log('Camera works!'); stream.getTracks().forEach(t => t.stop()); })`
-   - If this fails, camera permissions are the issue
-
-2. **Test WebGazer Loading**:
-   - Open browser console (F12)
-   - Run: `typeof webgazer`
-   - Should return "object", not "undefined"
-   - If undefined, WebGazer didn't load
-
-3. **Check for Video Element**:
-   - After initialization, check console for "Video element found"
-   - If not found, WebGazer might be using mouse tracking
-
-### Step 4: Browser-Specific Issues
-
-#### Chrome/Edge
-- Ensure site is on HTTPS or localhost
-- Check chrome://settings/content/camera
-- Try incognito mode (to rule out extensions)
-
-#### Firefox
-- Check about:preferences#privacy → Permissions → Camera
-- Try private browsing mode
-
-#### Safari
-- Safari has limited WebGazer support
-- Consider using Chrome or Firefox
-
-### Step 5: Alternative Solutions
-
-If WebGazer continues to fail:
-
-1. **Continue Without Tracking**: Click "Continue Without Tracking" in the consent modal
-2. **Check Network**: WebGazer loads from CDN - firewall/proxy might block it
-3. **Try Different Browser**: Some browsers have better WebGazer support
-4. **Check WebGazer Status**: Visit https://webgazer.cs.brown.edu/ to test if WebGazer works on your system
-
-### Debug Information to Collect
-
-If the issue persists, collect this information:
-
-1. Browser name and version
-2. Operating system
-3. Console error messages (all of them)
-4. Network tab showing if webgazer.js loaded successfully
-5. Camera permissions status in browser settings
-
-### Quick Fix Checklist
-
-- [ ] Refreshed the page
-- [ ] Granted camera permissions
-- [ ] Closed other apps using camera
-- [ ] Checked browser console for errors
-- [ ] Tried different browser
-- [ ] Verified internet connection
-- [ ] Checked if WebGazer CDN is accessible
-
-
+When reporting a problem, include the browser version, the on-screen message and the failing local asset name. Leave out camera images, gaze coordinates and personal information.

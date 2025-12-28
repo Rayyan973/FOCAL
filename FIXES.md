@@ -1,73 +1,23 @@
-# Fixes Applied - Camera Permissions & Mouse Tracking Issues
+# Checkout and gaze tracking fixes
 
-## Issues Fixed
+The original camera notes described a separate permission probe and a check for the red prediction dot. A hidden dot does not establish gaze quality. The current flow uses one camera request through WebGazer after consent and checks the resulting video track.
 
-### 1. Camera Permission Handling
-**Problem**: WebGazer was initializing before camera permissions were granted, causing calibration to fail.
+| Area | Previous behavior | Current check |
+|---|---|---|
+| Camera and privacy | Pausing only gated callbacks. Cancellation could leave a stream alive. | The browser suite checks denial, missing assets, cancellation, track release, tab hiding, disconnection and retry. |
+| Calibration | Timers could sample stale predictions and empty clicks could finish calibration. | Each dot requires a recorded WebGazer training sample and a subsequent finite prediction. Flat predictions and timeouts fail. |
+| Dwell | Four seconds of one-second samples counted as ten seconds. | Three sampling rates give the same elapsed dwell. Out-of-zone gaps are excluded. |
+| Zone changes | The previous zone was overwritten before the switching check. Scrolling mixed coordinate systems. | Tests distinguish a single transition from a quick return and check scrolled, expanded sections. |
+| Help | Inline styles kept terms and fees hidden. Sustained help never opened the chat panel. | The browser test observes the tooltip, fee details, summary, support FAQ and three recorded transitions. |
+| Checkout | The terms link, promo feedback and security panel were disconnected from checkout state. | Tests cover terms gating, invalid and valid discounts, opt-out completion and camera controls. |
 
-**Solution**:
-- Added `requestCameraPermission()` method that explicitly requests camera access using `getUserMedia()` API
-- WebGazer now only initializes AFTER camera permissions are granted
-- Added proper error handling with user-friendly messages
+Run `npm test` and `npm run test:browser` after [setup](README.md#test). The tests use a fake video stream, generated eye patches and scripted gaze predictions for different parts of the pipeline.
 
-### 2. Red Dot Following Mouse Cursor
-**Problem**: WebGazer was falling back to mouse tracking mode, showing a red dot that followed the mouse instead of tracking eyes.
+## Still to verify with a consenting tester
 
-**Solution**:
-- Set `showPredictionPoints(false)` to hide the red dot
-- Added CSS rules to hide WebGazer's video element and prediction points
-- Added `hideWebGazerUI()` method to programmatically hide UI elements
-- Added `isUsingCamera()` method to verify WebGazer is actually using the camera (not mouse)
+- Confirm physical camera permission, indicator behavior, cancellation and release.
+- After calibration, compare observed gaze across all six zones with the intended targets. Hold the pointer still and move only the eyes.
+- Compare ordinary checkout with deliberate pauses. Record false triggers, missed triggers and whether help is useful.
+- Try the local voice option on a machine with an installed English voice.
 
-### 3. Calibration Flow
-**Problem**: Calibration was failing or not completing properly.
-
-**Solution**:
-- Added camera verification before starting calibration
-- Improved calibration monitoring with polling mechanism
-- Better error messages explaining what went wrong
-- Added timeout handling (60 seconds max)
-
-## Key Changes
-
-### `js/gaze-tracker.js`
-1. **New Method**: `requestCameraPermission()` - Explicitly requests camera access
-2. **Updated**: `initialize()` - Now requests permissions first, then initializes WebGazer
-3. **Updated**: `startCalibration()` - Verifies camera is active, monitors calibration progress
-4. **New Method**: `hideWebGazerUI()` - Hides video and prediction points
-5. **New Method**: `isUsingCamera()` - Verifies camera is actually being used
-
-### `js/main.js`
-1. **Updated**: `handleConsent()` - Better error handling and user feedback
-2. **Updated**: `startCalibration()` - Improved instructions and retry logic
-3. **New Methods**: `showLoadingMessage()` and `hideLoadingMessage()` - Better UX during setup
-
-### `styles/main.css`
-1. **Added**: CSS rules to hide WebGazer video and prediction points
-
-## Testing Checklist
-
-- [ ] Camera permission prompt appears when consent is accepted
-- [ ] WebGazer initializes only after camera permission is granted
-- [ ] No red dot appears on screen
-- [ ] Calibration dots appear and user can click on them
-- [ ] Calibration completes successfully
-- [ ] Eye tracking works (not following mouse)
-- [ ] Tracking indicator shows "Active" after successful calibration
-
-## Troubleshooting
-
-If you still see the red dot following your mouse:
-1. Refresh the page
-2. Grant camera permissions when prompted
-3. Check browser console for errors
-4. Verify your webcam is not being used by another app
-5. Ensure good lighting conditions
-
-If calibration still fails:
-1. Check that camera permissions were granted
-2. Verify the camera is working (try another app)
-3. Ensure you're clicking on all 9 calibration dots
-4. Check browser console for specific error messages
-
-
+These checks are needed before claiming real-world accuracy or improved checkout completion.
