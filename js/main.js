@@ -23,58 +23,43 @@ class FOCALApp {
         get('trackingIndicator').onclick = () => this.toggleTracking();
         get('cancelSetup').onclick = get('cancelCalibration').onclick = () => this.stopTracking();
         get('loadingMessage').oncancel = get('focalCalibrationOverlay').oncancel = () => this.stopTracking();
+        get('liveHeatmap').onclick = () => this.toggleTracking();
         setupSecurityPanel(this);
 
         get('dismissTooltip').onclick = () => adaptiveUI.hideTooltip();
         get('closeChatbot').onclick = () => get('helpChatbot').style.display = 'none';
         get('closeSummaryPanel').onclick = () => adaptiveUI.hideSummariser();
-        const termsCheckbox = document.getElementById('termsCheckbox');
-        if (termsCheckbox) {
-            termsCheckbox.addEventListener('change', (e) => {
-                const submitBtn = document.getElementById('submitButton');
-                if (submitBtn) {
-                    submitBtn.disabled = !e.target.checked;
-                }
-            });
-        }
+        get('agentHelp').onclick = () => {
+            get('chatReply').textContent = 'Agent preview only. In a real checkout, use the merchant’s support channel before paying.';
+        };
+        get('emailHelp').onclick = () => {
+            get('chatReply').textContent = 'Sample message only. “Could you explain the processing fee on this order?” No email was sent.';
+        };
+        get('faqHelp').onclick = () => {
+            get('chatReply').textContent = adaptiveUI.getSummary('TOTAL_SUMMARY');
+            adaptiveUI.expandSection('FEE_BREAKDOWN');
+        };
 
-        /* ===============================
-           FEE BREAKDOWN TOGGLE
-           =============================== */
-        const feeHeader = document.getElementById('feeBreakdownHeader');
-        if (feeHeader) {
-            feeHeader.addEventListener('click', () => {
-                const content = document.getElementById('feeBreakdownContent');
-                if (content) {
-                    const isVisible = content.style.display !== 'none';
-                    content.style.display = isVisible ? 'none' : 'block';
-                    feeHeader.classList.toggle('expanded');
-                }
-            });
-        }
+        get('termsCheckbox').onchange = e => get('submitButton').disabled = this.completed || !e.target.checked;
+        get('termsLink').onclick = e => {
+            e.preventDefault();
+            adaptiveUI.toggleSection('TERMS_TEXT');
+        };
+        get('feeBreakdownHeader').onclick = () => adaptiveUI.toggleSection('FEE_BREAKDOWN');
+        get('submitButton').onclick = () => this.handlePaymentComplete();
+        get('applyPromo').onclick = () => {
+            const hint = document.querySelector('.promo-hint');
+            if(get('promoCode').value.trim().toUpperCase() !== 'SAVE20') {
+                hint.textContent = 'Invalid code. Try SAVE20.';
+                return;
+            }
 
-        /* ===============================
-           SUBMIT BUTTON (DEMO MODE)
-           =============================== */
-        const submitBtn = document.getElementById('submitButton');
-        if (submitBtn) {
-            submitBtn.addEventListener('click', () => {
-                this.handlePaymentComplete();
-            });
-        }
-
-        /* ===============================
-           PROMO CODE (DEMO)
-           =============================== */
-        const applyPromo = document.getElementById('applyPromo');
-        if (applyPromo) {
-            applyPromo.addEventListener('click', () => {
-                const promoCode = document.getElementById('promoCode')?.value;
-                if (promoCode) {
-                    alert('Promo code applied! (Demo mode)');
-                }
-            });
-        }
+            get('discount').hidden = get('promoFee').hidden = false;
+            get('feeTotal').textContent = get('totalAmount').textContent = '$28.15';
+            get('submitButton').textContent = 'Complete Payment - $28.15';
+            get('promoCode').disabled = get('applyPromo').disabled = true;
+            hint.textContent = 'SAVE20 applied. You saved $7.04.';
+        };
 
         confusionDetector.setOnConfusionDetected(event => {
             adaptiveUI.handleConfusion(event);
@@ -150,6 +135,7 @@ class FOCALApp {
 
     pauseTracking() {
         gazeTracker.pauseTracking();
+        adaptiveUI.hideSupport();
         this.trackingActive = false;
         clearTimeout(this.gapTimer);
         confusionDetector.endVisit();
@@ -165,6 +151,7 @@ class FOCALApp {
         this.hideLoadingMessage();
         clearTimeout(this.gapTimer);
         confusionDetector.endVisit();
+        adaptiveUI.hideSupport();
         gazeTracker.cleanup();
         this.updateTrackingIndicator(false);
         document.getElementById('notice').textContent = message ?
@@ -195,6 +182,9 @@ class FOCALApp {
         indicator.classList.toggle('active', active);
         indicator.classList.toggle('inactive', !active);
         indicator.disabled = this.completed;
+        const live = document.getElementById('liveHeatmap');
+        live.hidden = !this.consentGiven;
+        live.textContent = active ? 'Pause live heatmap' : 'Resume live heatmap';
         document.getElementById('trackingStatus').textContent = active ? 'Active' : this.consentGiven ? 'Paused' : 'Inactive';
         document.getElementById('eyeStatus').textContent = active ? '👁️' : '👁️‍🗨️';
         document.getElementById('disableTracking').disabled = !this.consentGiven;

@@ -185,7 +185,7 @@ body {
 
 .checkout-content {
     display: grid;
-    grid-template-columns: 1fr 1.5fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     gap: 30px;
     padding: 30px;
 }
@@ -267,7 +267,11 @@ body {
     align-items: center;
 }
 
-.section-header h3 {
+.section-header {
+    border: none;
+    width: 100%;
+    background: transparent;
+    font-weight: bold;
     color: #333;
     font-size: 18px;
 }
@@ -316,6 +320,7 @@ body {
 
 .promo-input-group input {
     flex: 1;
+    min-width: 0;
     padding: 10px;
     border: 2px solid #e0e0e0;
     border-radius: 6px;
@@ -359,7 +364,7 @@ body {
 
 /* Confusion Tooltip */
 .confusion-tooltip {
-    position: absolute;
+    position: fixed;
     background: #fff3cd;
     border: 2px solid #ffc107;
     border-radius: 8px;
@@ -405,7 +410,7 @@ body {
 /* Summary Panel (Suggestive Help Box) */
 .summary-panel {
     position: fixed;
-    bottom: 20px;
+    bottom: 80px;
     left: 20px;
     background: white;
     border-radius: 12px;
@@ -656,13 +661,6 @@ body {
     color: #333;
 }
 
-.heatmap-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-}
-
 #heatmapCanvas {
     width: 100%;
     max-width: 800px;
@@ -682,7 +680,7 @@ body {
 /* Responsive Design */
 @media (max-width: 768px) {
     .checkout-content {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     
     .tracking-indicator {
@@ -788,4 +786,57 @@ body {
 
 #calibrationDot:disabled {
     opacity: 0.6;
+}
+
+.submit-section.confusion-highlight {
+    outline: 2px solid #ffc107;
+}
+
+#heatmapCanvas {
+    margin: 12px 0 20px;
+    height: auto;
+}
+
+table {
+    text-align: left;
+    width: 100%;
+}
+
+td, th, #timeline li {
+    padding: 6px;
+}
+
+@media (max-width: 768px) {
+    .checkout-header {
+        padding-top: 60px;
+    }
+
+    .checkout-content, .dashboard-content {
+        padding: 14px;
+    }
+
+    .dashboard-toggle {
+        position: static;
+        margin: 16px 0;
+    }
+
+    .summary-total {
+        font-size: 20px;
+    }
+
+    .section {
+        padding: 14px;
+    }
+
+    .summary-panel {
+        bottom: 20px;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+
+    table {
+        font-size: 12px;
+    }
 }

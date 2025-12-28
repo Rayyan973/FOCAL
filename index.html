@@ -67,6 +67,7 @@
                     <span>Tax</span>
                     <span id="taxAmount">$2.70</span>
                 </div>
+                <div id="discount" class="summary-item" hidden><span>Promo discount</span><span>−$7.04</span></div>
                 <div class="summary-divider"></div>
                 <div class="summary-total" data-zone="TOTAL_SUMMARY">
                     <span>Total</span>
@@ -78,25 +79,26 @@
             <div class="payment-details">
                 <!-- Fee Breakdown Section (Expandable) -->
                 <div class="section" data-zone="FEE_BREAKDOWN">
-                    <div class="section-header" id="feeBreakdownHeader">
-                        <h3>Fee Breakdown <span class="expand-icon">▼</span></h3>
-                    </div>
+                    <button class="section-header" id="feeBreakdownHeader" aria-expanded="false" aria-controls="feeBreakdownContent">
+                        Fee Breakdown <span class="expand-icon">▼</span>
+                    </button>
                     <div class="section-content" id="feeBreakdownContent" style="display: none;">
                         <div class="fee-item">
                             <span>Base Subscription:</span>
                             <span>$29.99</span>
                         </div>
                         <div class="fee-item">
-                            <span>Processing Fee (8.3%):</span>
+                            <span>Processing Fee:</span>
                             <span>$2.50</span>
                         </div>
                         <div class="fee-item">
                             <span>State Tax (9%):</span>
                             <span>$2.70</span>
                         </div>
+                        <div class="fee-item" id="promoFee" hidden><span>Promo discount</span><span>−$7.04</span></div>
                         <div class="fee-item highlight">
                             <span>Total Amount:</span>
-                            <span>$35.19</span>
+                            <span id="feeTotal">$35.19</span>
                         </div>
                     </div>
                 </div>
@@ -109,7 +111,7 @@
                             <input type="text" id="promoCode" placeholder="Enter code">
                             <button id="applyPromo" class="btn btn-small">Apply</button>
                         </div>
-                        <p class="promo-hint">Save up to 20% on your first purchase!</p>
+                        <p class="promo-hint" role="status">Try SAVE20 for 20% off the demo total.</p>
                     </div>
                 </div>
 
@@ -118,12 +120,10 @@
                     <div class="terms-container">
                         <label class="checkbox-label">
                             <input type="checkbox" id="termsCheckbox">
-                            <span>I agree to the <a href="#" id="termsLink">Terms and Conditions</a></span>
+                            <span>I agree to the <a href="#termsText" id="termsLink" aria-expanded="false">Terms and Conditions</a></span>
                         </label>
                         <div class="terms-text" id="termsText" style="display: none;">
-                            <p>By proceeding, you agree to our terms of service, privacy policy, and refund policy. 
-                            Your subscription will auto-renew unless cancelled. You can cancel anytime from your account settings.</p>
-                            <p>Reference Document: <a href="docs/terms-and-conditions.pdf" target="_blank">Download Terms & Conditions</a></p>
+                            <p>The sample subscription renews automatically until cancelled in account settings. This demo creates no subscription and makes no charge.</p>
                         </div>
                     </div>
                 </div>
@@ -153,10 +153,10 @@
                         <button id="closeChatbot" class="chatbot-close">×</button>
                     </div>
                     <div class="chatbot-content">
-                        <p>Our team is here to help! Would you like to:</p>
-                        <button class="chatbot-option">📞 Speak with an agent</button>
-                        <button class="chatbot-option">📧 Email support</button>
-                        <button class="chatbot-option">❓ View FAQ</button>
+                        <p id="chatReply" aria-live="polite">Choose a topic. This demo cannot contact a live agent.</p>
+                        <button class="chatbot-option" id="agentHelp">Speak with an agent</button>
+                        <button class="chatbot-option" id="emailHelp">Email support</button>
+                        <button class="chatbot-option" id="faqHelp">How is the total calculated?</button>
                     </div>
                 </div>
 
@@ -174,7 +174,7 @@
                     <button id="submitButton" class="btn btn-primary btn-large" disabled>
                         Complete Payment - $35.19
                     </button>
-                    <p class="secure-note">🔒 Your payment is secure and encrypted</p>
+                    <p class="secure-note">Simulation only. No payment details are collected.</p>
                 </div>
             </div>
         </div>
@@ -210,11 +210,19 @@
             </div>
             <div class="heatmap-section">
                 <h3>Gaze Heatmap</h3>
-                <canvas id="heatmapCanvas"></canvas>
-                <div id="heatmapOverlay" class="heatmap-overlay"></div>
+                <button class="btn btn-small" id="liveHeatmap" hidden>Resume live heatmap</button>
+                <p>Viewport positions of the latest 1,000 samples. Warmer cells have more samples.</p>
+                <canvas id="heatmapCanvas" width="800" height="400"></canvas>
+                <h3>Checkout zones</h3>
+                <table>
+                    <thead><tr><th>Zone</th><th>Dwell</th><th>Revisits</th><th>Long jumps</th></tr></thead>
+                    <tbody id="zoneMetrics"></tbody>
+                </table>
             </div>
             <div class="chart-section">
+                <h3>Confusion timeline</h3>
                 <canvas id="metricsChart"></canvas>
+                <ol id="timeline"></ol>
             </div>
         </div>
     </div>

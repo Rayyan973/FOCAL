@@ -1,299 +1,145 @@
-/**
- * Adaptive UI Response Layer
- * --------------------------------------------------
- * Reacts to confusion signals by applying progressively
- * stronger UI interventions while remaining non-intrusive.
- *
- * RESPONSIBILITIES:
- * - React ONLY to confusion states (no detection logic here)
- * - Apply UI hints, expansions, summaries, and assistive cues
- * - Respect privacy, consent, and cooldown constraints
- *
- * INPUT:
- * - Receives signals from ConfusionDetector
- *
- * OUTPUT:
- * - Visual, textual, and optional auditory assistance
- */
-
 class AdaptiveUI {
     constructor() {
-        /**
-         * Tracks active interventions per zone
-         * Map<zoneName, { type, startTime }>
-         */
         this.activeInterventions = new Map();
-
-        /** Total number of interventions triggered */
         this.interventionCount = 0;
-
-        /** Tooltip timeout handler */
-        this.tooltipTimeout = null;
-
-        /**
-         * Rate limiting to prevent UI spam
-         * Ensures interventions remain non-intrusive
-         */
-        this.lastInterventionTime = 0;
-        this.interventionCooldown = 4000; // milliseconds
-
-        /** Bind handlers to maintain correct `this` context */
         this.handleConfusion = this.handleConfusion.bind(this);
         this.handleConfusionResolved = this.handleConfusionResolved.bind(this);
     }
 
-    /**
-     * ENTRY POINT
-     * Called by ConfusionDetector whenever confusion is detected
-     */
-    handleConfusion(confusionData) {
-        const now = Date.now();
+    handleConfusion({zone, state}) {
+        if(!zoneManager.getZone(zone)) return;
+        const states = FOCAL_CONFIG.states;
 
-        // Cooldown guard to prevent repeated interventions
-        if (now - this.lastInterventionTime < this.interventionCooldown) {
-            return;
-        }
+        if(state === states.MILD) this.handleMildConfusion(zone);
+        else if(state === states.MODERATE) this.handleModerateConfusion(zone);
+        else if(state === states.SUSTAINED) this.handleSustainedConfusion(zone);
+        else return;
 
-        this.lastInterventionTime = now;
-
-        const { zone, state, reasons } = confusionData;
-
-        console.log(
-            `[AdaptiveUI] ${state.toUpperCase()} confusion detected in zone: ${zone}`,
-            reasons
-        );
-
-        // Escalation ladder
-        switch (state) {
-            case FOCAL_CONFIG.states.MILD:
-                this.handleMildConfusion(zone);
-                break;
-
-            case FOCAL_CONFIG.states.MODERATE:
-                this.handleModerateConfusion(zone);
-                break;
-
-            case FOCAL_CONFIG.states.SUSTAINED:
-                this.handleSustainedConfusion(zone);
-                break;
-        }
-
+        this.activeInterventions.set(zone, {type: state.toLowerCase(), startTime: Date.now()});
         this.interventionCount++;
     }
 
-    /**
-     * MILD CONFUSION
-     * - Subtle highlight
-     * - Delayed tooltip
-     */
     handleMildConfusion(zone) {
-        const zoneObj = zoneManager.getZone(zone);
-        if (!zoneObj) return;
-
-        // Visual nudge
-        zoneObj.element.classList.add('confusion-highlight');
-
-        // Delay tooltip to avoid flicker
-        clearTimeout(this.tooltipTimeout);
-        this.tooltipTimeout = setTimeout(() => {
-            this.showTooltip(zone);
-        }, FOCAL_CONFIG.ui.tooltipDelay || 800);
-
-        this.activeInterventions.set(zone, {
-            type: 'mild',
-            startTime: Date.now()
-        });
+        this.hideTooltip();
+        zoneManager.getZone(zone).element.classList.add('confusion-highlight');
+        this.tooltipTimeout = setTimeout(() => this.showTooltip(zone), FOCAL_CONFIG.ui.tooltipDelay);
     }
 
-    /**
-     * MODERATE CONFUSION
-     * - Mild interventions
-     * - Auto-expand explanatory sections
-     */
     handleModerateConfusion(zone) {
         this.handleMildConfusion(zone);
-
-        if (FOCAL_CONFIG.ui.autoExpand) {
-            this.expandSection(zone);
-        }
-
-        this.activeInterventions.set(zone, {
-            type: 'moderate',
-            startTime: Date.now()
-        });
+        if(FOCAL_CONFIG.ui.autoExpand) this.expandSection(zone);
+        if(FOCAL_CONFIG.summariser.enabled) this.showSummariser(zone);
     }
 
-    /**
-     * SUSTAINED CONFUSION
-     * - Escalated assistance
-     * - Gaze-aware summarisation
-     * - Optional voice help (privacy gated)
-     */
     handleSustainedConfusion(zone) {
         this.handleModerateConfusion(zone);
-
-        this.showSummariser(zone);
+        this.hideTooltip();
+        document.getElementById('chatReply').textContent = 'Need help? This demo cannot contact a live agent.';
+        document.getElementById('helpChatbot').style.display = 'block';
         this.offerVoiceHelp();
-
-        this.activeInterventions.set(zone, {
-            type: 'sustained',
-            startTime: Date.now()
-        });
     }
 
-    /**
-     * TOOLTIP RENDERER
-     * Displays short contextual help near the active zone
-     */
     showTooltip(zone) {
         const tooltip = document.getElementById('confusionTooltip');
-        const tooltipText = document.getElementById('tooltipText');
-
-        if (!tooltip || !tooltipText) return;
-
-        tooltipText.textContent = this.getTooltipMessage(zone);
+        document.getElementById('tooltipText').textContent = this.getTooltipMessage(zone);
         tooltip.style.display = 'block';
 
-        const zoneObj = zoneManager.getZone(zone);
-        if (zoneObj) {
-            const rect = zoneObj.element.getBoundingClientRect();
-            tooltip.style.top = `${rect.bottom + 8}px`;
-            tooltip.style.left = `${rect.left}px`;
-        }
-
-        // Auto-hide after 5 seconds
-        setTimeout(() => this.hideTooltip(), 5000);
+        const rect = zoneManager.getZone(zone).element.getBoundingClientRect();
+        const top = rect.bottom + 8;
+        const y = top + tooltip.offsetHeight <= innerHeight ? top : rect.top-tooltip.offsetHeight-8;
+        tooltip.style.top = Math.max(8, y) + 'px';
+        tooltip.style.left = Math.max(8, Math.min(rect.left, innerWidth-tooltip.offsetWidth-8)) + 'px';
+        this.hideTimer = setTimeout(() => this.hideTooltip(), 5000);
     }
 
     hideTooltip() {
-        const tooltip = document.getElementById('confusionTooltip');
-        if (tooltip) tooltip.style.display = 'none';
+        clearTimeout(this.tooltipTimeout);
+        clearTimeout(this.hideTimer);
+        document.getElementById('confusionTooltip').style.display = 'none';
     }
 
-    /**
-     * CONTEXTUAL SECTION EXPANSION
-     * Reveals hidden explanatory UI when confusion is detected
-     */
+    toggleSection(zone, open) {
+        const terms = zone === 'TERMS_TEXT';
+        const header = document.getElementById(terms ? 'termsLink' : 'feeBreakdownHeader');
+        const content = document.getElementById(terms ? 'termsText' : 'feeBreakdownContent');
+        if(open === undefined) open = content.style.display === 'none';
+
+        content.style.display = open ? 'block' : 'none';
+        header.classList.toggle('expanded', open);
+        header.setAttribute('aria-expanded', String(open));
+        zoneManager.recalculateZones();
+    }
+
     expandSection(zone) {
-        const expansions = {
-            FEE_BREAKDOWN: () => {
-                document
-                    .getElementById('feeBreakdownContent')
-                    ?.classList.add('expanded');
-            },
-            TERMS_TEXT: () => {
-                document
-                    .getElementById('termsText')
-                    ?.classList.add('expanded');
-            }
-        };
-
-        expansions[zone]?.();
+        if(['TOTAL_SUMMARY', 'FEE_BREAKDOWN', 'TERMS_TEXT'].includes(zone)) {
+            this.toggleSection(zone, true);
+        }
     }
 
-    /**
-     * GAZE-AWARE SUMMARISER
-     * Lightweight, extractive, privacy-safe
-     * Explicitly framed as gaze-driven for judge clarity
-     */
     showSummariser(zone) {
-        const summaryPanel = document.getElementById('summaryPanel');
-        if (!summaryPanel) return;
-
-        const content = summaryPanel.querySelector('.summary-panel-content');
-        if (content) {
-            content.innerHTML = `<p><strong>Based on where you're looking:</strong></p><p>${this.getSummary(zone)}</p>`;
-        }
-
-        summaryPanel.style.display = 'block';
+        document.querySelector('.summary-panel-content').textContent = this.getSummary(zone);
+        document.getElementById('summaryPanel').style.display = 'block';
     }
 
-    /**
-     * Hide summarizer panel
-     */
     hideSummariser() {
-        const summaryPanel = document.getElementById('summaryPanel');
-        if (summaryPanel) {
-            summaryPanel.style.display = 'none';
-        }
+        document.getElementById('summaryPanel').style.display = 'none';
     }
 
-    /**
-     * VOICE ASSISTANT
-     * Fully gated behind user consent and privacy config
-     */
+    hideSupport() {
+        this.hideSummariser();
+        document.getElementById('helpChatbot').style.display = 'none';
+        if(FOCAL_CONFIG.privacy.voiceAllowed) window.speechSynthesis?.cancel();
+    }
+
     offerVoiceHelp() {
-        if (!FOCAL_CONFIG.voice?.enabled) return;
-        if (!FOCAL_CONFIG.privacy?.voiceAllowed) return;
+        if(!FOCAL_CONFIG.voice.enabled || !FOCAL_CONFIG.privacy.voiceAllowed) return;
+        const voice = window.speechSynthesis?.getVoices().find(v => v.localService && v.lang.startsWith('en'));
+        if(!voice) return;
 
-        if ('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(
-                'It looks like you may need help here. Would you like an explanation?'
-            );
-            speechSynthesis.speak(utterance);
-        }
+        const utterance = new SpeechSynthesisUtterance('Need help? Select a topic in the help panel.');
+        utterance.voice = voice;
+        window.speechSynthesis.speak(utterance);
     }
 
-    /**
-     * SHORT TOOLTIP COPY PER ZONE
-     */
     getTooltipMessage(zone) {
         return {
-            TOTAL_SUMMARY: 'This is your final payable amount.',
-            FEE_BREAKDOWN: 'Here is how the total amount is calculated.',
-            TERMS_TEXT: 'You must agree to the terms before proceeding.',
-            CONFIRM_BUTTON: 'Click here to securely complete your purchase.'
+            TOTAL_SUMMARY: 'This total includes the processing fee and tax.',
+            FEE_BREAKDOWN: 'Open the breakdown to check each charge.',
+            TERMS_TEXT: 'Read the terms before agreeing to proceed.',
+            PROMO_SECTION: 'Try SAVE20 for a one-time demo discount.',
+            SECURITY_PANEL: 'You can turn off the camera and continue checkout.',
+            CONFIRM_BUTTON: 'This demo does not charge you.'
         }[zone] || 'Need help with this section?';
     }
 
-    /**
-     * EXTRACTIVE SUMMARIES
-     * No LLM, no cloud calls
-     */
     getSummary(zone) {
-        return {
-            TERMS_TEXT:
-                'You agree to recurring billing, cancellation policies, and data usage.',
-            FEE_BREAKDOWN:
-                'Your total includes base price, tax, and processing fees.'
-        }[zone] || 'This section explains key checkout information.';
+        if(zone === 'TOTAL_SUMMARY' || zone === 'FEE_BREAKDOWN') {
+            let text = '$29.99 subscription + $2.50 processing + $2.70 tax';
+            if(!document.getElementById('discount').hidden) text += ' − $7.04 discount';
+            return text + ' = ' + document.getElementById('totalAmount').textContent;
+        }
+        if(zone === 'TERMS_TEXT') return 'The sample subscription renews until cancelled. You can cancel in account settings.';
+        return this.getTooltipMessage(zone);
     }
 
-    /**
-     * CALLED WHEN CONFUSION RESOLVES
-     * Removes visual aids but does not force-close help
-     */
-    handleConfusionResolved({ zone }) {
-        console.log(`[AdaptiveUI] Confusion resolved in zone: ${zone}`);
-
-        zoneManager
-            .getZone(zone)
-            ?.element.classList.remove('confusion-highlight');
-
+    handleConfusionResolved({zone}) {
+        zoneManager.getZone(zone)?.element.classList.remove('confusion-highlight');
         this.hideTooltip();
+        this.hideSummariser();
         this.activeInterventions.delete(zone);
     }
 
-    /**
-     * RESET ALL UI INTERVENTIONS
-     */
     reset() {
-        document
-            .querySelectorAll('.confusion-highlight')
-            .forEach(el => el.classList.remove('confusion-highlight'));
-
+        document.querySelectorAll('.confusion-highlight').forEach(el => el.classList.remove('confusion-highlight'));
         this.hideTooltip();
+        this.hideSupport();
         this.activeInterventions.clear();
         this.interventionCount = 0;
     }
 
-    /**
-     * METRICS ACCESSOR
-     */
     getInterventionCount() {
         return this.interventionCount;
     }
 }
 
-// Global singleton instance
 const adaptiveUI = new AdaptiveUI();

@@ -41,6 +41,7 @@ class Analytics {
                     dashboard.style.display === 'none' ? 'block' : 'none';
 
                 if (dashboard.style.display === 'block') {
+                    if(app.trackingActive) app.pauseTracking();
                     this.updateDashboard();
                 }
             });
@@ -57,11 +58,11 @@ class Analytics {
      * Record gaze point for heatmap
      */
     recordGazePoint(gazePoint) {
-        if (!gazePoint || typeof gazePoint.x !== 'number') return;
+        if (!gazePoint || !Number.isFinite(gazePoint.x) || !Number.isFinite(gazePoint.y)) return;
 
         this.gazeHeatmap.push({
-            x: gazePoint.x,
-            y: gazePoint.y,
+            x: gazePoint.x / window.innerWidth,
+            y: gazePoint.y / window.innerHeight,
             timestamp: gazePoint.timestamp || Date.now()
         });
 
@@ -78,7 +79,10 @@ class Analytics {
             (Date.now() - this.sessionStartTime) / 1000;
 
         this.chartData.labels.push(`${timeElapsed.toFixed(0)}s`);
-        this.chartData.confusion.push(1);
+        this.chartData.confusion.push(this.chartData.labels.length);
+        const item = document.createElement('li');
+        item.textContent = timeElapsed.toFixed(1) + 's · ' + event.zone + ' · ' + event.state + ' · ' + event.reasons.join(', ');
+        document.getElementById('timeline').appendChild(item);
 
         const interventions =
             typeof adaptiveUI !== 'undefined'
@@ -161,23 +165,24 @@ class Analytics {
      */
     generateHeatmap() {
         const canvas = document.getElementById('heatmapCanvas');
-        if (!canvas || this.gazeHeatmap.length === 0) return;
+        if (!canvas) return;
 
         const ctx = canvas.getContext('2d');
         const width = canvas.width;
         const height = canvas.height;
 
         ctx.clearRect(0, 0, width, height);
+        if (!this.gazeHeatmap.length) return;
 
         const gridSize = 20;
         const grid = {};
 
         this.gazeHeatmap.forEach(point => {
             const gridX = Math.floor(
-                (point.x / window.innerWidth) * (width / gridSize)
+                point.x * (width / gridSize)
             );
             const gridY = Math.floor(
-                (point.y / window.innerHeight) * (height / gridSize)
+                point.y * (height / gridSize)
             );
             const key = `${gridX},${gridY}`;
             grid[key] = (grid[key] || 0) + 1;
@@ -210,7 +215,7 @@ class Analytics {
         }
 
         this.metricsInterval = setInterval(() => {
-            this.updateMetrics();
+            if(document.getElementById('analyticsDashboard').style.display === 'block') this.updateDashboard();
         }, 1000);
     }
 
@@ -256,6 +261,17 @@ class Analytics {
      */
     updateDashboard() {
         this.updateMetrics();
+        const table = document.getElementById('zoneMetrics');
+        table.replaceChildren();
+        for(const [name] of zoneManager.getAllZones()) {
+            const metrics = confusionDetector.getZoneMetrics(name);
+            const row = table.insertRow();
+            row.insertCell().textContent = name.replaceAll('_', ' ');
+            row.insertCell().textContent = ((metrics?.totalDwellTime || 0)/1000).toFixed(1) + 's';
+            row.insertCell().textContent = metrics?.revisitCount || 0;
+            row.insertCell().textContent = metrics?.saccadeCount || 0;
+        }
+
         this.generateHeatmap();
         this.updateChart();
     }
@@ -264,6 +280,7 @@ class Analytics {
      * Reset analytics
      */
     reset() {
+        document.getElementById('timeline').replaceChildren();
         this.sessionStartTime = Date.now();
         this.completionTime = null;
         this.gazeHeatmap = [];
