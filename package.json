@@ -4,8 +4,8 @@
   "description": "Payment Confusion Detector - Eye tracking system for checkout optimization",
   "main": "index.html",
   "scripts": {
-    "start": "npx http-server . -p 8080 -c-1",
-    "dev": "npx http-server . -p 8080 -c-1"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "keywords": [
     "eye-tracking",
@@ -16,7 +16,11 @@
   ],
   "author": "",
   "license": "MIT",
-  "dependencies": {},
-  "devDependencies": {}
+  "dependencies": {
+    "chart.js": "4.4.0",
+    "webgazer": "3.5.3"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
 }
-

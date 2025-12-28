@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
-package-lock.json
+test-results/
+playwright-report/
 
 # IDE
 .vscode/
@@ -19,7 +20,8 @@ npm-debug.log*
 
 # Environment
 .env
-.env.local
+.env.*
+!.env.example
 
 # Build outputs (if any)
 dist/
