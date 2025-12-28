@@ -9,45 +9,48 @@
 </head>
 <body>
     <!-- Privacy Consent Modal -->
-    <div id="consentModal" class="modal">
+    <dialog id="consentModal" class="modal" aria-labelledby="consentTitle">
         <div class="modal-content">
-            <h2>🔒 Privacy & Eye Tracking Consent</h2>
+            <h2 id="consentTitle">Optional eye tracking</h2>
+            <p>FOCAL can use your camera to estimate where you look and explain checkout details when you hesitate.</p>
             <div class="consent-info">
-                <p><strong>What we track:</strong></p>
                 <ul>
-                    <li>✅ Gaze coordinates (where you're looking on screen)</li>
-                    <li>✅ Eye movement patterns to detect confusion</li>
+                    <li>Video and gaze estimates are processed in this tab.</li>
+                    <li>Calibration uses your clicks on nine dots. Gaze metrics stay in memory until reload.</li>
+                    <li>Click the status button to pause. Use the privacy panel to turn the camera off.</li>
                 </ul>
-                <p><strong>What we DON'T do:</strong></p>
-                <ul>
-                    <li>❌ Store any images or video</li>
-                    <li>❌ Send data to any server</li>
-                    <li>❌ Record your face or personal information</li>
-                </ul>
-                <p class="highlight">All processing happens locally in your browser. You can disable this anytime.</p>
             </div>
+            <p class="highlight">Checkout works with or without tracking. This demo takes no payment.</p>
             <div class="modal-actions">
                 <button id="consentAccept" class="btn btn-primary">Enable Eye Tracking</button>
                 <button id="consentDecline" class="btn btn-secondary">Continue Without Tracking</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
-    <!-- Tracking Status Indicator -->
-    <div id="trackingIndicator" class="tracking-indicator" title="Click to pause/resume tracking">
-        <div class="eye-icon">
-            <span id="eyeStatus">👁️</span>
-        </div>
+    <dialog id="loadingMessage">
+        <p>Requesting camera access…</p>
+        <button id="cancelSetup" class="btn btn-secondary">Continue without tracking</button>
+    </dialog>
+    <dialog id="focalCalibrationOverlay">
+        <p id="instructions" aria-live="polite"></p>
+        <button id="calibrationDot" aria-label="Record calibration point"></button>
+        <button id="cancelCalibration" class="btn btn-secondary">Cancel</button>
+    </dialog>
+
+    <button id="trackingIndicator" class="tracking-indicator inactive" title="Enable, pause or resume eye tracking">
+        <span id="eyeStatus" class="eye-icon">👁️</span>
         <span id="trackingStatus" class="status-text">Inactive</span>
-    </div>
+    </button>
 
     <!-- Main Checkout Container -->
     <div class="checkout-container">
         <header class="checkout-header">
-            <h1>Secure Checkout</h1>
-            <p class="subtitle">Review your order and complete payment</p>
+            <h1>Demo Checkout</h1>
+            <p class="subtitle">Review your order and simulate payment</p>
         </header>
 
+        <p id="notice" role="status"></p>
         <div class="checkout-content">
             <!-- Left Column: Order Summary -->
             <div class="order-summary">
@@ -125,16 +128,13 @@
                     </div>
                 </div>
 
-                <!-- Security Panel (New) -->
                 <div class="section" data-zone="SECURITY_PANEL">
-                    <div class="security-panel">
-                        <h3>Security Panel</h3>
-                        <p>Your connection is encrypted with TLS 1.3. Your payment info is never stored on this device.</p>
-                        <ul>
-                            <li>✅ Verified PCI-DSS compliance</li>
-                            <li>✅ End-to-end encryption</li>
-                            <li>✅ Real-time fraud monitoring</li>
-                        </ul>
+                    <div class="security-panel" id="securityPanel">
+                        <h3>Tracking and privacy</h3>
+                        <p>Gaze analytics stay in this tab. Reload to clear them.</p>
+                        <button id="recalibrate" class="btn btn-small">Enable tracking</button>
+                        <button id="disableTracking" class="btn btn-small" disabled>Turn camera off</button>
+                        <label><input type="checkbox" id="enableVoiceHelp"> Read help with a local voice</label>
                     </div>
                 </div>
 
@@ -220,13 +220,13 @@
     </div>
 
     <!-- Scripts -->
-    <script src="webgazer.js"></script>
     <script src="js/config.js"></script>
     <script src="js/zones.js"></script>
     <script src="js/gaze-tracker.js"></script>
     <script src="js/confusion-detector.js"></script>
     <script src="js/adaptive-ui.js"></script>
     <script src="js/analytics.js"></script>
+    <script src="js/security.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>
